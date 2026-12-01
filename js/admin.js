@@ -44,7 +44,7 @@ async function admBusinesses(el) {
     const items = d.items.filter(b => filter === "all" || b.status === filter);
     $("#bl").innerHTML = items.map(b => `<div class="item stack" data-id="${b.id}">
       <div><div class="bhead">${logoHtml(b)}<div><b>${esc(b.name)}</b> ${bizPill(b.status)}${b.paused ? ` <span class="pill">${esc(T("на паузе"))}</span>` : ""}${b.featured ? ` <span class="pill warn">★</span>` : ""}
-        <span class="muted small" style="display:block">${esc(catName(b.category))}${b.city ? " · " + esc(b.city) : ""}</span></div></div>
+        <span class="muted small" style="display:block">${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</span></div></div>
         <p class="muted small">${esc(b.person)} · ${esc(b.login)} · ${esc(T("с {d}", {d: fmtDate(b.created)}))}${b.last_login ? " · " + esc(T("вход {d}", {d: fmtDate(b.last_login)})) : ""}</p>
         <p class="small">${esc(T("Акций: {o} · заявок: {b} · пригласил: {i}", {o: b.offers, b: b.bookings, i: b.invited}))}${b.ref_name ? " · " + esc(T("пришёл от «{n}»", {n: b.ref_name})) : ""}</p></div>
       <div class="row">

@@ -39,6 +39,17 @@ function setLang(l) {
   applyStatic(); render();
 }
 /* тексты в index.html: data-t — текст элемента, data-t-title — подсказка */
+/* страны: название на языке страницы даёт браузер, флаг — из двух букв кода */
+function countryName(cc) { try { return new Intl.DisplayNames([LANG], {type: "region"}).of(cc) || cc; } catch { return cc; } }
+const flag = cc => /^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map(ch => 0x1F1A5 + ch.charCodeAt(0))) : "";
+const countriesSorted = codes => [...codes].sort((a, b) => countryName(a).localeCompare(countryName(b), LANG));
+/* подпись места на карточке: первый город (+ сколько ещё адресов) и «Онлайн» */
+function placeLabel(b) {
+  const p = [];
+  if (b.city) p.push(b.places > 1 ? `${b.city} +${b.places - 1}` : b.city);
+  if (b.online) p.push(T("Онлайн"));
+  return p.join(" · ");
+}
 function applyStatic() {
   document.documentElement.lang = LANG;
   $$("[data-t]").forEach(el => { el.dataset.ru = el.dataset.ru || el.textContent; el.textContent = T(el.dataset.ru); });

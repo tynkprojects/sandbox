@@ -1,13 +1,13 @@
 /* Песочница: публичные страницы — каталог, акции, страница бизнеса, вход, регистрация, новый пароль. */
 "use strict";
-const CAT = {q: "", cat: "", city: ""};
+const CAT = {q: "", cat: "", country: "", city: ""};
 
 function bizCard(b) {
   const tags = [b.featured ? `<span class="pill warn">★ ${esc(T("Рекомендуем"))}</span>` : "",
     b.offers ? `<span class="pill acc">${b.offers} ${esc(plural(b.offers, ["акция", "акции", "акций"], ["offer", "offers"]))}</span>` : "",
     b.booking_on ? `<span class="pill">${esc(T("Запись онлайн"))}</span>` : ""].join("");
   return `<a class="bcard" href="#/b/${encodeURIComponent(b.slug)}">
-    <div class="bhead">${logoHtml(b)}<div><b>${esc(b.name)}</b><span class="muted small">${esc(catName(b.category))}${b.city ? " · " + esc(b.city) : ""}</span></div></div>
+    <div class="bhead">${logoHtml(b)}<div><b>${esc(b.name)}</b><span class="muted small">${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</span></div></div>
     ${b.rating && b.rating.count ? `<span class="rate">${stars(b.rating.avg)} <b>${fmtAvg(b.rating.avg)}</b> <span class="muted">(${b.rating.count})</span></span>` : ""}
     ${b.short ? `<p>${esc(b.short)}</p>` : ""}<div class="bfoot">${tags}</div></a>`;
 }
@@ -17,7 +17,7 @@ function offerCard(o, withBiz = true) {
     <h3><span>${esc(o.title)}</span>${o.price ? `<span class="price">${esc(o.price)}</span>` : ""}</h3>
     ${o.text ? `<p>${esc(o.text)}</p>` : ""}
     ${o.until ? `<span class="muted small">${esc(T("До {d}", {d: fmtDay(o.until)}))}</span>` : ""}
-    ${withBiz ? `<a class="by" href="#/b/${encodeURIComponent(o.slug)}">${logoHtml({logo: o.logo, color: o.color, name: o.biz})}<span><b>${esc(o.biz)}</b>${o.city ? " · " + esc(o.city) : ""}</span></a>` : ""}
+    ${withBiz ? `<a class="by" href="#/b/${encodeURIComponent(o.slug)}">${logoHtml({logo: o.logo, color: o.color, name: o.biz})}<span><b>${esc(o.biz)}</b>${placeLabel(o) ? " · " + esc(placeLabel(o)) : ""}</span></a>` : ""}
   </article>`;
 }
 
@@ -28,20 +28,28 @@ ROUTES.catalog = async view => {
       <p class="lead">${esc(T("Бизнесы сообщества Tynk: акции, запись онлайн и связь напрямую — без посредников."))}</p></div>
       <a class="btn sand" href="#/join">${esc(T("Разместить свой бизнес"))}</a></section>
     <div class="filters"><input class="inp" id="q" type="search" placeholder="${esc(T("Поиск: название, услуга, город"))}" value="${esc(CAT.q)}" aria-label="${esc(T("Поиск"))}">
-      <select class="sel" id="city" aria-label="${esc(T("Город"))}"><option value="">${esc(T("Все города"))}</option></select></div>
+      <select class="sel" id="country" aria-label="${esc(T("Страна"))}"></select>
+      <select class="sel" id="city" aria-label="${esc(T("Город"))}" hidden></select></div>
     ${catChips()}
     <div id="list"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
   let timer;
   const load = async () => {
-    const d = await api("/api/catalog?" + new URLSearchParams({q: CAT.q, cat: CAT.cat, city: CAT.city}));
-    const sel = $("#city");
-    if (sel && sel.options.length === 1) d.cities.forEach(c => sel.add(new Option(c.label, c.value, false, c.value === CAT.city)));
-    const filtered = CAT.q || CAT.cat || CAT.city;
+    const d = await api("/api/catalog?" + new URLSearchParams({q: CAT.q, cat: CAT.cat, country: CAT.country, city: CAT.city}));
+    if (!$("#country")) return;
+    // страна → города этой страны; «Онлайн» — отдельный пункт в списке стран
+    const opt = (v, l, on) => `<option value="${esc(v)}" ${on ? "selected" : ""}>${esc(l)}</option>`;
+    $("#country").innerHTML = opt("", T("Все страны")) + countriesSorted(d.countries).map(cc => opt(cc, `${flag(cc)} ${countryName(cc)}`, cc === CAT.country)).join("")
+      + (d.online ? opt("online", "🌐 " + T("Онлайн"), CAT.country === "online") : "");
+    const cities = d.cities.filter(c => c.country === CAT.country);
+    $("#city").hidden = !cities.length;
+    $("#city").innerHTML = opt("", T("Все города")) + cities.map(c => opt(c.value, c.label, c.value === CAT.city)).join("");
+    const filtered = CAT.q || CAT.cat || CAT.country;
     $("#list").innerHTML = d.items.length ? `<div class="cards">${d.items.map(bizCard).join("")}</div>`
       : filtered ? `<div class="empty"><h3>${esc(T("Ничего не нашли"))}</h3><p>${esc(T("Попробуйте другой запрос или категорию."))}</p></div>`
       : `<div class="empty"><h3>${esc(T("Здесь пока пусто"))}</h3><p>${esc(T("Каталог только открылся. Разместите свой бизнес первым — это займёт пару минут."))}</p><a class="btn" href="#/join">${esc(T("Разместить бизнес"))}</a></div>`;
   };
   $("#q").oninput = e => { CAT.q = e.target.value.trim(); clearTimeout(timer); timer = setTimeout(load, 250); };
+  $("#country").onchange = e => { CAT.country = e.target.value; CAT.city = ""; load(); };
   $("#city").onchange = e => { CAT.city = e.target.value; load(); };
   $$("#cats .chip").forEach(b => b.onclick = () => { CAT.cat = b.dataset.c; $$("#cats .chip").forEach(x => x.classList.toggle("on", x === b)); load(); });
   await load();
@@ -59,6 +67,18 @@ ROUTES.offers = async view => {
   await load();
 };
 
+/* «Где нас найти»: все адреса с флагом страны и ссылкой на карту + отметка «онлайн» */
+function placesBlock(b) {
+  if (!b.locations.length && !b.online) return "";
+  const map = p => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([p.address, p.city, p.country && countryName(p.country)].filter(Boolean).join(", "));
+  return `<section class="panel"><h2>${esc(T("Где нас найти"))}</h2><ul class="places">
+    ${b.locations.map(p => `<li><span class="fl">${flag(p.country) || "📍"}</span><div><b>${esc(p.city)}</b>${p.country ? `<span class="muted">, ${esc(countryName(p.country))}</span>` : ""}
+      ${p.address ? `<br><span class="muted small">${esc(p.address)}</span>` : ""}
+      <br><a class="small" href="${esc(map(p))}" target="_blank" rel="noopener nofollow">${esc(T("Открыть на карте"))} ↗</a></div></li>`).join("")}
+    ${b.online ? `<li><span class="fl">🌐</span><div><b>${esc(T("Работаем онлайн"))}</b><br><span class="muted small">${esc(T("Можно пользоваться из любой страны"))}</span></div></li>` : ""}
+  </ul></section>`;
+}
+
 ROUTES.b = async (view, [slug]) => {
   const b = await api(`/api/b/${encodeURIComponent(slug || "")}`);
   document.title = `${b.name} — ${T("Песочница")}`;
@@ -72,7 +92,7 @@ ROUTES.b = async (view, [slug]) => {
     <article class="bpage" style="--c:${esc(b.color)}"><div class="cover"></div><div class="inner">
       ${logoHtml(b, "lg")}
       <h1>${esc(b.name)}</h1>
-      <p class="muted" style="margin:4px 0 0">${esc(catName(b.category))}${b.city ? " · " + esc(b.city) : ""}</p>
+      <p class="muted" style="margin:4px 0 0">${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</p>
       <a class="rate" href="#reviews" id="to-rev">${b.rating.count ? `${stars(b.rating.avg)} <b>${fmtAvg(b.rating.avg)}</b> <span class="muted">· ${b.rating.count} ${esc(reviewsWord(b.rating.count))}</span>` : `<span class="muted">${esc(T("Пока нет отзывов — будьте первым"))}</span>`}</a>
       ${b.short ? `<p class="lead" style="color:var(--ink)">${esc(b.short)}</p>` : ""}
       <div class="acts">
@@ -91,6 +111,7 @@ ROUTES.b = async (view, [slug]) => {
         ${reviewsBlock(b)}
       </div>
       <div>
+        ${placesBlock(b)}
         ${contacts ? `<section class="panel"><h2>${esc(T("Контакты"))}</h2><div class="form" style="margin-top:10px">${contacts}</div></section>` : ""}
         ${b.booking_on ? `<section class="panel" id="book"><h2>${esc(T("Запись"))}</h2><p class="lead small">${esc(T("Оставьте телефон — {name} свяжется с вами и подтвердит время.", {name: b.name}))}</p>
           <form class="form" id="bk" style="margin-top:12px">

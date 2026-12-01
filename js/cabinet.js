@@ -33,8 +33,12 @@ function cabCard(el, d) {
     <div class="grid2">
       <label class="field"><span>${esc(T("Название"))}</span><input class="inp" name="name" value="${esc(b.name)}" maxlength="60" required></label>
       <label class="field"><span>${esc(T("Категория"))}</span><select class="sel" name="category">${d.categories.map(c => `<option value="${esc(c)}" ${c === b.category ? "selected" : ""}>${esc(catName(c))}</option>`).join("")}</select></label>
-      <label class="field"><span>${esc(T("Город"))}</span><input class="inp" name="city" value="${esc(b.city)}" maxlength="60" placeholder="${esc(T("Например: Лиссабон или «Онлайн»"))}"></label>
       <label class="field"><span>${esc(T("Телефон для звонков"))}</span><input class="inp" name="phone" type="tel" value="${esc(b.phone)}" maxlength="30"><small>${esc(T("На телефоне клиента будет кнопка «Позвонить»"))}</small></label>
+    </div>
+    <div class="field"><span>${esc(T("Где вы работаете"))}</span>
+      <div class="locs" id="locs"></div>
+      <div class="row"><button type="button" class="btn ghost sm" id="addloc">+ ${esc(T("Добавить адрес"))}</button></div>
+      <label class="ck"><input type="checkbox" name="online" ${b.online ? "checked" : ""}> <span><b>${esc(T("Работаем онлайн"))}</b><br><span class="muted small">${esc(T("Клиенты из любой страны: онлайн-занятия, консультации, приложение."))}</span></span></label>
     </div>
     <label class="field"><span>${esc(T("Коротко — чем вы полезны"))}</span><input class="inp" name="short" value="${esc(b.short)}" maxlength="140" placeholder="${esc(T("Одна фраза для карточки в каталоге"))}"></label>
     <label class="field"><span>${esc(T("Подробно о вас"))}</span><textarea class="ta" name="about" maxlength="3000">${esc(b.about)}</textarea></label>
@@ -53,6 +57,19 @@ function cabCard(el, d) {
     <p class="msg" id="cm"></p>
     <div class="row"><button class="btn" id="csave">${esc(T("Сохранить"))}</button></div>
   </form>`;
+  // адреса: страна (список ISO, названия от браузера) + город + адрес; «×» убирает строку
+  const ccOpts = cc => `<option value="">${esc(T("Страна"))}</option>` + countriesSorted(S.meta.countries).map(c => `<option value="${c}" ${c === cc ? "selected" : ""}>${flag(c)} ${esc(countryName(c))}</option>`).join("");
+  const locRow = (p = {}) => `<div class="loc"><select class="sel" data-k="country" aria-label="${esc(T("Страна"))}">${ccOpts(p.country)}</select>
+    <input class="inp" data-k="city" value="${esc(p.city)}" maxlength="60" placeholder="${esc(T("Город"))}" aria-label="${esc(T("Город"))}">
+    <input class="inp" data-k="address" value="${esc(p.address)}" maxlength="160" placeholder="${esc(T("Адрес (необязательно)"))}" aria-label="${esc(T("Адрес"))}">
+    <button type="button" class="x-del" aria-label="${esc(T("Убрать адрес"))}" title="${esc(T("Убрать адрес"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`;
+  $("#locs").innerHTML = (b.locations.length ? b.locations : [{}]).map(locRow).join("");
+  $("#addloc").onclick = () => {
+    const last = $$("#locs .loc").pop();
+    $("#locs").insertAdjacentHTML("beforeend", locRow({country: last ? $("[data-k=country]", last).value : ""}));
+    $("#locs .loc:last-child [data-k=city]").focus();
+  };
+  $("#locs").onclick = e => { const x = e.target.closest(".x-del"); if (x) x.closest(".loc").remove(); };
   $$("#cl button").forEach(x => x.onclick = () => { color = x.dataset.c; $$("#cl button").forEach(y => y.classList.toggle("on", y === x)); });
   $("#lf").onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -63,7 +80,8 @@ function cabCard(el, d) {
   $("#cf").onsubmit = async e => {
     e.preventDefault();
     const f = new FormData(e.target), body = Object.fromEntries(f);
-    body.booking_on = f.has("booking_on"); body.paused = f.has("paused"); body.color = color;
+    body.booking_on = f.has("booking_on"); body.paused = f.has("paused"); body.online = f.has("online"); body.color = color;
+    body.locations = $$("#locs .loc").map(r => Object.fromEntries($$("[data-k]", r).map(i => [i.dataset.k, i.value.trim()])));
     await busy($("#csave"), async () => {
       try { await put("/api/cabinet/card", body); say($("#cm"), T("Сохранено"), true); toast(T("Карточка сохранена")); }
       catch (x) { say($("#cm"), x.message); }

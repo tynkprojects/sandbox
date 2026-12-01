@@ -311,3 +311,14 @@ body{overflow-x:clip}
 #theme-btn.dark .sun{display:block}
 #reload-btn.spin svg{animation:spin .8s linear infinite;transform-origin:12px 12px}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* адреса: редактор в кабинете и список «Где нас найти» */
+.locs{display:grid;gap:8px}
+.loc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:center}
+.loc [data-k=address]{min-width:0}
+@media (max-width:640px){.locs{gap:14px}.loc{grid-template-columns:minmax(0,1fr) auto}.loc .x-del{grid-column:2;grid-row:1}.loc [data-k=city],.loc [data-k=address]{grid-column:1/3}.loc+.loc{padding-top:14px;border-top:1px dashed var(--line)}}
+.x-del{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--muted);cursor:pointer;padding:0}
+.x-del:hover{color:var(--bad);border-color:var(--bad)}
+.x-del svg{width:12px;height:12px}
+.places{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:12px}
+.places li{display:flex;gap:10px;align-items:flex-start}
+.places .fl{font-size:1.3rem;line-height:1.2}

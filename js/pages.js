@@ -271,3 +271,25 @@ ROUTES.me = async view => {
     <div id="acc" style="margin-top:16px"></div>`;
   cabAccount($("#acc"));
 };
+
+/* выбор палитры: применяется ко всему сайту сразу и запоминается в этом браузере */
+const PALETTES = [
+  ["", "Песочная (сейчас)", "Тёплый песок и зелёный", ["#F6F1E7", "#0F6E64", "#E2A93B", "#211C15"]],
+  ["dusk", "Сумерки", "Мягкий индиго и небесно-голубой", ["#F5F6FB", "#4B4FC9", "#86BBEA", "#1C1E33"]],
+  ["ocean", "Океан", "Глубокий синий и бирюза", ["#F3F7FA", "#1F6FB2", "#7CCFD3", "#14222E"]],
+  ["amethyst", "Аметист", "Тёмно-фиолетовый и лавандово-голубой", ["#F6F4FA", "#5E3FA6", "#A7BEF2", "#221B33"]],
+];
+ROUTES.themes = async view => {
+  const cur = document.documentElement.dataset.palette || "";
+  view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(T("Цвета сайта"))}</h1>
+      <p class="lead">${esc(T("Нажмите на вариант — он сразу применится ко всему сайту. Пройдитесь по каталогу и карточкам, потом вернитесь сюда и сравните. Тёмная тема телефона тоже подхватывается."))}</p></div></section>
+    <div class="themes">${PALETTES.map(([k, n, d, sw]) => `<button type="button" class="theme ${k === cur ? "on" : ""}" data-p="${k}">
+      <span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join("")}</span><b>${esc(T(n))}</b><small>${esc(T(d))}</small></button>`).join("")}</div>
+    <div class="row" style="margin-top:18px"><a class="btn" href="#/">${esc(T("Посмотреть каталог"))}</a><a class="btn sand" href="#/b/studiya-yogi-prana">${esc(T("Посмотреть карточку"))}</a></div>`;
+  $$(".theme").forEach(b => b.onclick = () => {
+    const k = b.dataset.p;
+    if (k) document.documentElement.dataset.palette = k; else delete document.documentElement.dataset.palette;
+    try { k ? localStorage.setItem("sb_palette", k) : localStorage.removeItem("sb_palette"); } catch { /* только на эту загрузку */ }
+    $$(".theme").forEach(x => x.classList.toggle("on", x === b));
+  });
+};

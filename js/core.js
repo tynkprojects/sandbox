@@ -36,7 +36,11 @@ function TE(msg) {
 function setLang(l) {
   LANG = l;
   try { localStorage.setItem("sb_lang", l); } catch { /* не страшно */ }
-  applyStatic(); render();
+  applyStatic();
+  // без мигания: держим высоту страницы и место прокрутки, пока она пересобирается на новом языке
+  const view = $("#view"), y = scrollY;
+  view.style.minHeight = view.offsetHeight + "px";
+  render().finally(() => { view.style.minHeight = ""; scrollTo(0, y); });
 }
 /* тексты в index.html: data-t — текст элемента, data-t-title — подсказка */
 /* страны: название на языке страницы даёт браузер, флаг — из двух букв кода */
@@ -193,7 +197,8 @@ document.addEventListener("click", e => {
 });
 
 function tabs(base, list, cur) {
-  return `<nav class="tabs">${list.map(([k, n, badge]) => `<a href="#/${base}/${k}" class="${k === cur ? "on" : ""}">${esc(n)}${badge ? `<span class="n">${badge}</span>` : ""}</a>`).join("")}</nav>`;
+  // badge — красный счётчик «ждут действия»; total — серый «всего в разделе» (если нечего делать)
+  return `<nav class="tabs">${list.map(([k, n, badge, total]) => `<a href="#/${base}/${k}" class="${k === cur ? "on" : ""}">${esc(n)}${badge ? `<span class="n">${badge}</span>` : total != null ? `<span class="n total">${total}</span>` : ""}</a>`).join("")}</nav>`;
 }
 
 /* приложение на экране «Домой»: нет адресной строки — своя кнопка «Обновить» и проверка новой версии при возвращении */

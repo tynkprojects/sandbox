@@ -12,8 +12,9 @@ ROUTES.admin = async (view, [tab, sub]) => {
   const ov = await api("/api/admin/overview");
   view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(T("Админка Песочницы"))}</h1><p class="lead">${esc(T("Все участники, акции и обращения"))} · ${esc(me.email)}</p></div>
       <button class="btn ghost sm" id="out">${esc(T("Выйти"))}</button></section>
-    ${tabs("admin", [["overview", T("Обзор")], ["applications", T("Запросы"), ov.applications_new], ["businesses", T("Бизнесы"), ov.businesses.pending], ["offers", T("Акции")], ["bookings", T("Заявки")], ["reviews", T("Отзывы")],
-      ["referrals", T("Приглашения")], ["support", T("Обращения"), ov.support_open], ["settings", T("Настройки")]], tab)}
+    ${tabs("admin", [["overview", T("Обзор")], ["applications", T("Запросы"), ov.applications_new, ov.counts.applications], ["businesses", T("Бизнесы"), ov.businesses.pending, ov.counts.businesses],
+      ["offers", T("Акции"), 0, ov.counts.offers], ["bookings", T("Заявки"), 0, ov.counts.bookings], ["reviews", T("Отзывы"), 0, ov.counts.reviews],
+      ["referrals", T("Приглашения"), 0, ov.counts.referrals], ["support", T("Обращения"), ov.support_open, ov.counts.support], ["settings", T("Настройки")]], tab)}
     <div id="tab"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
   $("#out").onclick = async () => { await api("/api/auth/logout", {}); go("#/"); };
   const fn = {overview: admOverview, applications: admApplications, businesses: admBusinesses, offers: admOffers, bookings: admBookings, reviews: admReviews, referrals: admReferrals,
@@ -75,7 +76,7 @@ async function admBusinesses(el) {
     });
   };
   el.innerHTML = `<div class="row" style="margin-bottom:12px"><div class="seg" id="bf">${[["all", "Все"], ["pending", "На проверке"], ["active", "В каталоге"], ["blocked", "Заблокированы"]]
-    .map(([k, n]) => `<button data-f="${k}" class="${k === filter ? "on" : ""}">${esc(T(n))}</button>`).join("")}</div></div><div class="list" id="bl"></div>`;
+    .map(([k, n]) => `<button data-f="${k}" class="${k === filter ? "on" : ""}">${esc(T(n))} <span class="cnt">${d.items.filter(b => k === "all" || b.status === k).length}</span></button>`).join("")}</div></div><div class="list" id="bl"></div>`;
   $$("#bf button").forEach(b => b.onclick = () => { filter = b.dataset.f; $$("#bf button").forEach(x => x.classList.toggle("on", x === b)); draw(); });
   draw();
 }
@@ -195,14 +196,22 @@ async function admFounder(view, id) {
       <label class="field"><span>${esc(T("Город"))}</span><input class="inp" name="city" value="${esc(a.city)}" maxlength="60"></label>
     </div>
     <div class="field"><span>${esc(T("Тариф"))}</span><div class="plans">${S.meta.plans.map((p, i) => `<label class="plan"><input type="radio" name="plan" value="${p.key}" ${i === 0 ? "checked" : ""}>
-      <b>${esc(T(p.name))}</b><span class="price">${p.price ? esc(T("{n} €/мес", {n: p.price.toLocaleString(LANG)})) : "0 €"}</span></label>`).join("")}</div>
+      <b>${esc(T(p.name))}</b><span class="price">${esc(T("{n} €/мес", {n: p.price.toLocaleString(LANG)}))}</span></label>`).join("")}</div>
       <small>${esc(T("Оплата пока не подключена: тариф фиксируется в кабинете. Первых партнёров размещаем на тарифе «Партнёр»."))}</small></div>
     <p class="msg" id="fm"></p>
-    <div class="row">${done ? `<a class="btn ghost" href="#/b/${encodeURIComponent(a.slug || "")}">${esc(T("Кабинет уже создан — открыть страницу"))}</a>`
+    ${done ? `<div class="note ok-note"><b>${esc(T("Кабинет создан"))}</b><p class="small" style="margin:6px 0 0">${esc(T("{d}: письмо со ссылкой на пароль отправлено на {e}.", {d: fmtDate(a.decided), e: a.email}))}</p>
+      <div class="row" style="margin-top:10px"><a class="btn sm" href="#/b/${encodeURIComponent(a.slug || "")}">${esc(T("Открыть страницу"))}</a><button type="button" class="btn ghost sm" id="fresend">${esc(T("Отправить ссылку ещё раз"))}</button><a class="btn ghost sm" href="#/admin/businesses">${esc(T("К списку бизнесов"))}</a></div><div id="fres2"></div></div>` : ""}
+    <div class="row">${done ? ""
       : `<button class="btn" id="fsave">${esc(T("Создать кабинет и отправить письмо"))}</button>${id !== "new" && a.status === "new" ? `<button type="button" class="btn danger sm" id="frej">${esc(T("Отклонить"))}</button>` : ""}
          ${a.status === "rejected" ? `<button type="button" class="btn ghost sm" id="fback">${esc(T("Вернуть в новые"))}</button>` : ""}`}</div>
     <div id="fres"></div></form>`;
   if (done) $$("#ff input, #ff select").forEach(x => x.disabled = true);
+  if ($("#fresend")) $("#fresend").onclick = async e => {
+    const r = await api(`/api/admin/businesses/${a.business_id}/reset`, {}); e.target.disabled = true;
+    $("#fres2").innerHTML = `<p class="small" style="margin:8px 0 4px">${esc(T("Новое письмо отправлено на {e}. Ссылка на 3 дня; если письмо не дошло — перешлите её сами:", {e: r.email}))}</p>
+      <div class="copy"><input class="inp" value="${esc(r.link)}" readonly><button type="button" class="btn sm">${esc(T("Скопировать"))}</button></div>`;
+    $("#fres2 .copy button").onclick = () => copy(r.link, $("#fres2 .copy input"));
+  };
   if ($("#frej")) $("#frej").onclick = async () => { if (!confirm(T("Отклонить запрос «{n}»? Письмо заявителю не отправляется.", {n: a.business}))) return; await put(`/api/admin/applications/${a.id}`, {status: "rejected"}); go("#/admin/applications", true); };
   if ($("#fback")) $("#fback").onclick = async () => { await put(`/api/admin/applications/${a.id}`, {status: "new"}); render(); };
   $("#ff").onsubmit = async e => {
@@ -213,6 +222,7 @@ async function admFounder(view, id) {
     await busy($("#fsave"), async () => {
       try {
         const r = await api("/api/admin/founders", body);
+        if (id !== "new") { toast(T("Кабинет создан")); return render(); }
         $$("#ff input, #ff select, #ff .row button").forEach(x => x.disabled = true);
         $("#fres").innerHTML = `<div class="note ok-note"><b>${esc(T("Кабинет создан"))}</b><p class="small" style="margin:6px 0">${esc(T("Письмо со ссылкой на пароль отправлено на {e}. Ссылка действует 7 дней. Если письмо не дошло — перешлите её сами:", {e: body.email}))}</p>
           <div class="copy"><input class="inp" value="${esc(r.link)}" readonly><button type="button" class="btn sm">${esc(T("Скопировать"))}</button></div>

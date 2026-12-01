@@ -375,3 +375,5 @@ body{overflow-x:clip}
   [data-area=admin] .kpi small{font-size:.72rem;line-height:1.2}
   [data-area=admin] .hero .lead{display:none}
 }
+.tabs .n.total{background:var(--card-2);color:var(--muted)}
+.seg .cnt{opacity:.7;font-variant-numeric:tabular-nums;margin-left:2px}

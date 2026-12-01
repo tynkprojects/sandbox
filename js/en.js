@@ -468,5 +468,9 @@ window.EN = {
 "Фаундер создан: {b} (по приглашению)": "Founder created: {b} (via invitation)",
 "Заявка возвращена в новые: {b}": "Request moved back to new: {b}",
 "Фаундер создан: {b}": "Founder created: {b}",
-"Партнёр": "Partner"
+"Партнёр": "Partner",
+"{d}: письмо со ссылкой на пароль отправлено на {e}.": "{d}: an email with the password link was sent to {e}.",
+"Открыть страницу": "Open page",
+"Отправить ссылку ещё раз": "Send the link again",
+"Новое письмо отправлено на {e}. Ссылка на 3 дня; если письмо не дошло — перешлите её сами:": "A new email has been sent to {e}. The link is valid for 3 days; if the email doesn't arrive, forward it yourself:"
 };

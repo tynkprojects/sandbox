@@ -12,8 +12,10 @@ ROUTES.cabinet = async (view, [tab]) => {
   const fresh = d.bookings.filter(x => x.status === "new").length;
   const status = b.status === "pending" ? `<p class="note">${esc(T("Карточка на проверке у команды Песочницы. Пока заполните её — после одобрения она появится в каталоге."))}</p>`
     : b.status === "blocked" ? `<p class="note bad">${esc(T("Карточка заблокирована. Напишите в поддержку, чтобы разобраться."))}</p>`
-    : b.paused ? `<p class="note">${esc(T("Карточка на паузе и скрыта из каталога. Включить её можно во вкладке «Карточка»."))}</p>` : "";
-  view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(me.email)}</p></div>
+    : b.paused ? `<p class="note">${esc(T("Карточка на паузе и скрыта из каталога. Включить её можно во вкладке «Карточка»."))}</p>`
+    : !b.short ? `<p class="note">${esc(T("Добро пожаловать! Заполните карточку — она появится в каталоге, как только вы напишете «Коротко — чем вы полезны». Потом добавьте акции во вкладке «Акции»."))}</p>` : "";
+  const plan = S.meta.plans.find(p => p.key === b.plan);
+  view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(me.email)}${plan ? ` · <span class="pill acc">${esc(T("Тариф «{p}»", {p: T(plan.name)}))}</span>` : ""}</p></div>
       <a class="btn ghost" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a></section>
     ${status ? `<div style="margin-bottom:16px">${status}</div>` : ""}
     ${tabs("cabinet", [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["invite", T("Приглашения")], ["account", T("Аккаунт")]], tab)}

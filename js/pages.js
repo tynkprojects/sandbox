@@ -87,7 +87,7 @@ ROUTES.b = async (view, [slug]) => {
   const contacts = [
     b.phone && `<div class="field"><span>${esc(T("Телефон"))}</span><span class="tel">${esc(b.phone)}</span></div>`,
     b.email && `<div class="field"><span>${esc(T("Почта"))}</span><span class="tel">${esc(b.email)}</span></div>`].filter(Boolean).join("");
-  const preview = {pending: "Карточка на проверке — её видите только вы", blocked: "Карточка заблокирована — её видите только вы", paused: "Карточка на паузе — её видите только вы"}[b.preview];
+  const preview = {empty: "Карточка появится в каталоге, когда вы заполните «Коротко — чем вы полезны» в кабинете. Сейчас её видите только вы", pending: "Карточка на проверке — её видите только вы", blocked: "Карточка заблокирована — её видите только вы", paused: "Карточка на паузе — её видите только вы"}[b.preview];
   view.innerHTML = `${backBar()}${preview ? `<p class="note preview">${esc(T(preview))}</p>` : ""}
     <article class="bpage" style="--c:${esc(b.color)}"><div class="cover"></div><div class="inner">
       ${logoHtml(b, "lg")}
@@ -149,40 +149,76 @@ ROUTES.login = async view => {
       <label class="field"><span>${esc(T("Пароль"))}</span><input class="inp" name="password" type="password" autocomplete="current-password" required></label>
       <p class="msg" id="lm"></p><button class="btn">${esc(T("Войти"))}</button>
       <p class="small muted" style="margin:0">${esc(T("Хотите оставить отзыв?"))} <a href="#/signup">${esc(T("Создать профиль покупателя"))}</a></p>
-      <p class="small muted" style="margin:0">${esc(T("Нет кабинета?"))} <a href="#/join">${esc(T("Разместить бизнес"))}</a>. ${esc(T("Забыли пароль?"))} <a href="#" id="forgot">${esc(T("Напишите в поддержку"))}</a> — ${esc(T("пришлём ссылку для нового."))}</p>
+      <p class="small muted" style="margin:0">${esc(T("Нет кабинета?"))} <a href="#/join">${esc(T("Оставить заявку"))}</a>. ${esc(T("Забыли пароль?"))} <a href="#" id="forgot">${esc(T("Напишите в поддержку"))}</a> — ${esc(T("пришлём ссылку для нового."))}</p>
     </form></section>`;
   $("#forgot").onclick = e => { e.preventDefault(); supportModal(T("Забыл(а) пароль от кабинета. Моя почта: ")); };
   $("#lf").onsubmit = async e => {
     e.preventDefault();
     const f = new FormData(e.target);
     await busy($("#lf button"), async () => {
-      try { const r = await api("/api/auth/login", {email: f.get("email"), password: f.get("password")}); afterAuth(r.role); }
-      catch (x) { say($("#lm"), x.message); }
+      try {
+        const r = await api("/api/auth/login", {email: f.get("email"), password: f.get("password")});
+        if (r.code) codeStep(r); else afterAuth(r.role);
+      } catch (x) { say($("#lm"), x.message); }
     });
   };
 };
 
+/* «Разместить бизнес»: заявка без пароля и без аккаунта; кабинет фаундеру заводит команда Песочницы */
+/* второй шаг входа (фаундеры и команда): 6 цифр из письма */
+function codeStep(r) {
+  const box = $("#lf").closest(".panel");
+  box.innerHTML = `${closeX()}<h1>${esc(T("Код из письма"))}</h1><p class="lead small">${esc(T("Мы отправили 6 цифр на {e}. Код действует 10 минут.", {e: r.email}))}</p>
+    <form class="form" id="cf2" style="margin-top:16px">
+      <label class="field"><span>${esc(T("Код"))}</span><input class="inp code-inp" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>
+      <p class="msg" id="cm2"></p><button class="btn">${esc(T("Войти"))}</button>
+      <p class="small muted" style="margin:0">${esc(T("Письма нет? Проверьте «Спам» или"))} <a href="#" id="again">${esc(T("войдите заново"))}</a> — ${esc(T("придёт новый код."))}</p>
+    </form>`;
+  $("#cf2 input").focus();
+  $("#again").onclick = e => { e.preventDefault(); render(); };
+  $("#cf2").onsubmit = async e => {
+    e.preventDefault();
+    await busy($("#cf2 button"), async () => {
+      try { const x = await api("/api/auth/code", {ticket: r.ticket, code: new FormData(e.target).get("code")}); afterAuth(x.role); }
+      catch (x) { say($("#cm2"), x.message); }
+    });
+  };
+}
+
 ROUTES.join = async (view, [code]) => {
-  if (S.meta.me) return go("#/cabinet", true);
+  if (S.meta.me && S.meta.me.role !== "customer") return go(homeFor(S.meta.me.role), true);
+  const opt = (v, l) => `<option value="${esc(v)}">${esc(l)}</option>`;
   view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Разместить бизнес"))}</h1>
-    <p class="lead small">${esc(T("Заведите кабинет: оформите карточку, добавьте акции и принимайте заявки на запись."))}${S.meta.moderation ? " " + esc(T("Карточка появится в каталоге после короткой проверки.")) : ""}</p>
-    ${code ? `<p class="note small" style="margin-top:12px">${esc(T("Вы регистрируетесь по приглашению."))}</p>` : ""}
+    <p class="lead small">${esc(T("Оставьте заявку — команда Песочницы свяжется с вами, заведёт кабинет и пришлёт на почту ссылку для входа."))}</p>
+    ${code ? `<p class="note small" style="margin-top:12px">${esc(T("Вы пришли по приглашению участника."))}</p>` : ""}
     <form class="form" id="jf" style="margin-top:16px">
       <label class="field"><span>${esc(T("Название бизнеса или приложения"))}</span><input class="inp" name="business" required maxlength="60"></label>
+      <label class="field"><span>${esc(T("Категория"))}</span><select class="sel" name="category">${opt("", T("Выберите"))}${S.meta.categories.map(c => opt(c, catName(c))).join("")}</select></label>
+      <div class="grid2">
+        <label class="field"><span>${esc(T("Страна"))}</span><select class="sel" name="country">${opt("", T("Страна"))}${countriesSorted(S.meta.countries).map(c => opt(c, `${flag(c)} ${countryName(c)}`)).join("")}</select></label>
+        <label class="field"><span>${esc(T("Город"))}</span><input class="inp" name="city" maxlength="60" placeholder="${esc(T("Или «онлайн»"))}"></label>
+      </div>
       <label class="field"><span>${esc(T("Ваше имя"))}</span><input class="inp" name="name" autocomplete="name" required maxlength="60"></label>
-      <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" autocomplete="email" required><small>${esc(T("Это логин для входа"))}</small></label>
-      <label class="field"><span>${esc(T("Пароль"))}</span><input class="inp" name="password" type="password" autocomplete="new-password" minlength="8" required><small>${esc(T("Не короче 8 символов"))}</small></label>
+      <div class="grid2">
+        <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" autocomplete="email" required></label>
+        <label class="field"><span>${esc(T("Телефон"))} <small>${esc(T("(необязательно)"))}</small></span><input class="inp" name="phone" type="tel" autocomplete="tel" maxlength="30"></label>
+      </div>
+      <label class="field"><span>${esc(T("Пара слов о бизнесе"))} <small>${esc(T("(необязательно)"))}</small></span><textarea class="ta" name="about" maxlength="1000" style="min-height:80px" placeholder="${esc(T("Чем занимаетесь, какие акции хотите разместить"))}"></textarea></label>
       <label class="ck"><input type="checkbox" required> <span>${esc(T("Принимаю"))} <a href="privacy.html" target="_blank">${esc(T("условия обработки данных"))}</a></span></label>
-      <p class="msg" id="jm"></p><button class="btn">${esc(T("Создать кабинет"))}</button>
+      <p class="msg" id="jm"></p><button class="btn">${esc(T("Отправить заявку"))}</button>
       <p class="small muted" style="margin:0">${esc(T("Уже есть кабинет?"))} <a href="#/login">${esc(T("Войти"))}</a></p>
     </form></section>`;
   $("#jf").onsubmit = async e => {
     e.preventDefault();
-    const f = new FormData(e.target);
+    const body = Object.fromEntries(new FormData(e.target));
+    body.ref = code || "";
+    if (/^(онлайн|online)$/i.test(body.city.trim())) { body.city = ""; body.about = `[${T("Онлайн")}] ${body.about}`.trim(); }
     await busy($("#jf button"), async () => {
       try {
-        await api("/api/auth/register", {business: f.get("business"), name: f.get("name"), email: f.get("email"), password: f.get("password"), ref: code || ""});
-        go("#/cabinet/card", true);
+        await api("/api/apply", body);
+        $("#jf").closest(".panel").innerHTML = `${closeX()}<h1>${esc(T("Заявка отправлена"))}</h1>
+          <p class="lead">${esc(T("Спасибо! Мы получили заявку «{b}» и написали вам на {e}. Команда Песочницы свяжется с вами, заведёт кабинет и пришлёт ссылку для входа.", {b: body.business, e: body.email}))}</p>
+          <div class="row" style="margin-top:14px"><a class="btn" href="#/">${esc(T("В каталог"))}</a></div>`;
       } catch (x) { say($("#jm"), x.message); }
     });
   };
@@ -192,7 +228,7 @@ ROUTES.reset = async (view, [token]) => {
   let info;
   try { info = await api(`/api/auth/reset/${encodeURIComponent(token || "")}`); }
   catch (x) { view.innerHTML = `<div class="empty"><h3>${esc(T("Ссылка не работает"))}</h3><p>${esc(x.message)}</p><a class="btn ghost" href="#/login">${esc(T("Ко входу"))}</a></div>`; return; }
-  view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Новый пароль"))}</h1><p class="lead small">${esc(T("{name}, задайте пароль для входа с почтой {email}.", {name: info.name, email: info.email}))}</p>
+  view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Пароль для входа"))}</h1><p class="lead small">${esc(T("{name}, задайте пароль для входа с почтой {email}.", {name: info.name, email: info.email}))}</p>
     <form class="form" id="rf" style="margin-top:16px">
       <input type="email" autocomplete="username" value="${esc(info.email)}" hidden>
       <label class="field"><span>${esc(T("Пароль"))}</span><input class="inp" name="password" type="password" autocomplete="new-password" minlength="8" required><small>${esc(T("Не короче 8 символов"))}</small></label>
@@ -200,7 +236,7 @@ ROUTES.reset = async (view, [token]) => {
   $("#rf").onsubmit = async e => {
     e.preventDefault();
     await busy($("#rf button"), async () => {
-      try { await api("/api/auth/reset", {token, password: new FormData(e.target).get("password")}); go("#/login", true); toast(T("Пароль сохранён")); }
+      try { const r = await api("/api/auth/reset", {token, password: new FormData(e.target).get("password")}); toast(T("Пароль сохранён")); go(homeFor(r.role), true); }
       catch (x) { say($("#rm"), x.message); }
     });
   };

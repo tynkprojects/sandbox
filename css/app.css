@@ -322,3 +322,14 @@ body{overflow-x:clip}
 .places{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:12px}
 .places li{display:flex;gap:10px;align-items:flex-start}
 .places .fl{font-size:1.3rem;line-height:1.2}
+/* тарифы в форме фаундера и в списке бизнесов */
+.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:10px}
+.plan{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;position:relative}
+.plan:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.plan input{position:absolute;opacity:0;pointer-events:none}
+.plan .price{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+.plan-sel{display:inline-flex;align-items:center;gap:8px;margin:6px 0}
+.sel.sm{padding-block:5px;padding-left:10px;font-size:.85rem;background-position:right 10px center;width:auto}
+.ok-note{margin-top:14px;padding:14px;border-radius:12px;background:var(--ok-soft);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent)}
+.ok-note .copy{display:flex;gap:8px}.ok-note .copy .inp{min-width:0;flex:1}
+.code-inp{font-size:1.4rem;letter-spacing:.3em;font-variant-numeric:tabular-nums;max-width:220px}

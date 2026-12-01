@@ -276,3 +276,8 @@ body{overflow-x:clip}
 .lg-sun{fill:color-mix(in srgb,var(--sand) 55%,#fff)}
 .lg-far{fill:color-mix(in srgb,var(--sand) 70%,#fff)}
 .lg-near{fill:var(--sand)}
+/* полоска «Доступна новая версия» и вращение кнопки «Обновить» */
+.toast.upd{display:flex;gap:12px;align-items:center}
+.toast.upd .btn{background:var(--sand);color:var(--sand-ink)}
+#reload-btn.spin svg{animation:spin .8s linear infinite;transform-origin:12px 12px}
+@keyframes spin{to{transform:rotate(360deg)}}

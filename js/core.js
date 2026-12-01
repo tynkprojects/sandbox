@@ -175,9 +175,31 @@ function tabs(base, list, cur) {
   return `<nav class="tabs">${list.map(([k, n, badge]) => `<a href="#/${base}/${k}" class="${k === cur ? "on" : ""}">${esc(n)}${badge ? `<span class="n">${badge}</span>` : ""}</a>`).join("")}</nav>`;
 }
 
+/* приложение на экране «Домой»: нет адресной строки — своя кнопка «Обновить» и проверка новой версии при возвращении */
+const IS_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const MY_VER = (document.querySelector('script[src*="core.js"]')?.src.match(/v=(\d+)/) || [])[1];
+async function hardReload() {
+  try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await r.update(); } catch { /* без сервис-воркера */ }
+  location.reload();
+}
+async function checkUpdate() {
+  try {
+    const html = await (await fetch("./?check=" + Date.now(), {cache: "no-store"})).text();
+    const v = (html.match(/core\.js\?v=(\d+)/) || [])[1];
+    if (v && MY_VER && v !== MY_VER && !$("#upd")) {
+      const bar = document.createElement("div"); bar.id = "upd"; bar.className = "toast upd";
+      bar.innerHTML = `<span>${esc(T("Доступна новая версия"))}</span><button class="btn sm" type="button">${esc(T("Обновить"))}</button>`;
+      $("button", bar).onclick = hardReload; document.body.append(bar);
+    }
+  } catch { /* нет сети — проверим в следующий раз */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+
 window.addEventListener("hashchange", () => { if (NAV.skip) NAV.skip = false; else NAV.steps++; render(); window.scrollTo(0, 0); });
 document.addEventListener("DOMContentLoaded", () => {
   $("#support-btn").onclick = () => supportModal();
+  if (IS_APP) { $("#reload-btn").hidden = false; $("#reload-btn").onclick = e => { e.currentTarget.classList.add("spin"); hardReload(); }; }
+  checkUpdate();
   $$("#lang button").forEach(b => b.onclick = () => setLang(b.dataset.l));
   $("#yr").textContent = new Date().getFullYear();
   applyStatic();

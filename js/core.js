@@ -73,7 +73,26 @@ const logoHtml = (b, cls = "") => b.logo ? `<img class="logo ${cls}" src="${esc(
 const fmtDate = ts => new Date(ts * 1000).toLocaleString(LOCALE(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
 const fmtDay = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString(LOCALE(), {day: "numeric", month: "long"}) : "";
 const telHref = t => "tel:" + String(t).replace(/[^\d+]/g, "");
-const catName = c => T(c);  // категории хранятся по-русски, показываем на языке страницы
+const catName = c => T(c);
+/* звёзды как на Amazon: серые ★★★★★, поверх — жёлтые по доле средней оценки */
+const fmtAvg = a => a == null ? "" : Number(a).toLocaleString(LOCALE(), {minimumFractionDigits: 1, maximumFractionDigits: 1});
+function stars(avg, cls = "") {
+  const pct = Math.max(0, Math.min(100, (avg || 0) / 5 * 100));
+  return `<span class="stars ${cls}" role="img" aria-label="${esc(T("{a} из 5", {a: fmtAvg(avg || 0)}))}"><span class="st-bg" aria-hidden="true">★★★★★</span><span class="st-fg" aria-hidden="true" style="width:${pct}%">★★★★★</span></span>`;
+}
+const reviewsWord = n => plural(n, ["отзыв", "отзыва", "отзывов"], ["review", "reviews"]);
+/* куда вернуться после входа (например, к отзыву на странице бизнеса) */
+function rememberReturn() { NAV.ret = NAV.steps; try { sessionStorage.setItem("sb_after", location.hash); } catch { /* не страшно */ } }
+/* после входа или регистрации: вернуться к странице, с которой ушли на вход, убрав из истории сами формы входа */
+function afterAuth(role) {
+  if (role === "customer" && NAV.ret != null && NAV.steps > NAV.ret) {
+    const k = NAV.steps - NAV.ret;
+    takeReturn(""); NAV.steps = NAV.ret - 1; NAV.ret = null;
+    history.go(-k);
+  } else go(homeFor(role), true);
+}
+function takeReturn(fallback) { let h = ""; try { h = sessionStorage.getItem("sb_after") || ""; sessionStorage.removeItem("sb_after"); } catch { /* нет */ } return h || fallback; }
+const homeFor = role => role === "owner" ? "#/admin" : role === "business" ? "#/cabinet" : takeReturn("#/");  // категории хранятся по-русски, показываем на языке страницы
 
 /* маршруты: #/, #/offers, #/b/slug, #/login, #/join[/КОД], #/reset/ТОКЕН, #/cabinet[/вкладка], #/admin[/вкладка] */
 const ROUTES = {};
@@ -107,7 +126,8 @@ function go(hash, replace) {
 function drawMe() {
   const me = S.meta.me, box = $("#me-box");
   if (!me) { box.innerHTML = `<a class="btn sm" href="#/login">${esc(T("Войти"))}</a>`; return; }
-  box.innerHTML = me.role === "owner" ? `<a class="btn sm" href="#/admin">${esc(T("Админка"))}</a>` : `<a class="btn sm" href="#/cabinet">${esc(T("Мой кабинет"))}</a>`;
+  box.innerHTML = me.role === "owner" ? `<a class="btn sm" href="#/admin">${esc(T("Админка"))}</a>`
+    : me.role === "customer" ? `<a class="btn sm" href="#/me">${esc(T("Мой профиль"))}</a>` : `<a class="btn sm" href="#/cabinet">${esc(T("Мой кабинет"))}</a>`;
 }
 
 function supportModal(prefill) {

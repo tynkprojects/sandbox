@@ -18,8 +18,12 @@ def js_strings(src):
     в коде сайта тексты пишем только в двойных кавычках, комментарии пропускаем."""
     src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
     src = re.sub(r"(^|\s)//[^\n]*", r"\1", src)
-    return [m.encode().decode("unicode_escape").encode("latin-1").decode() if "\\" in m else m
-            for m in re.findall(r'"((?:[^"\\\n]|\\.)*)"', src) if CYR.search(m)]
+    found = re.findall(r'"((?:[^"\\\n]|\\.)*)"', src)
+    # вызовы T("…") ищем отдельно: внутри атрибутов разметки пары кавычек могут сбиться
+    found += re.findall(r'\bT\(\s*"((?:[^"\\]|\\.)*)"', src)
+    for x, y in re.findall(r'\bT\([^()"]*\?\s*"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"', src):
+        found += [x, y]
+    return [m for m in found if CYR.search(m)]
 
 
 def collect():

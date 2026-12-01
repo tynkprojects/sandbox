@@ -16,9 +16,9 @@ ROUTES.cabinet = async (view, [tab]) => {
   view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(me.email)}</p></div>
       <a class="btn ghost" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a></section>
     ${status ? `<div style="margin-bottom:16px">${status}</div>` : ""}
-    ${tabs("cabinet", [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["invite", T("Приглашения")], ["account", T("Аккаунт")]], tab)}
+    ${tabs("cabinet", [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["invite", T("Приглашения")], ["account", T("Аккаунт")]], tab)}
     <div id="tab"></div>`;
-  const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, invite: cabInvite, account: cabAccount}[tab] || cabCard;
+  const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, invite: cabInvite, account: cabAccount}[tab] || cabCard;
   fn($("#tab"), d);
 };
 
@@ -123,6 +123,16 @@ function cabBookings(el, d) {
     try { await put(`/api/cabinet/bookings/${row.dataset.id}`, {status: btn.dataset.s}); $$("[data-s]", row).forEach(x => x.classList.toggle("on", x === btn)); }
     catch (x) { toast(x.message); }
   }));
+}
+
+function cabReviews(el, d) {
+  const r = d.rating;
+  el.innerHTML = `<section class="panel"><h2>${esc(T("Ваш рейтинг"))}</h2>
+      ${r.count ? `<p class="rate" style="margin-top:8px">${stars(r.avg, "lg")} <b style="font-size:1.3rem">${fmtAvg(r.avg)}</b> <span class="muted">· ${r.count} ${esc(reviewsWord(r.count))}</span></p>`
+        : `<p class="muted">${esc(T("Пока нет отзывов. Попросите довольных клиентов оценить вас на вашей странице."))}</p>`}
+      <p class="muted small" style="margin:8px 0 0">${esc(T("Отзывы оставляют покупатели, удалить их нельзя. Если отзыв нарушает правила — напишите в поддержку."))}</p></section>
+    <div class="list" style="margin-top:16px">${d.reviews.map(v => `<div class="item"><div><b>${esc(v.name)}</b> ${stars(v.stars, "sm")} ${v.hidden ? `<span class="pill bad">${esc(T("скрыт командой"))}</span>` : ""}
+      ${v.text ? `<p>${esc(v.text)}</p>` : ""}<p class="muted small">${esc(fmtDate(v.updated))}</p></div></div>`).join("")}</div>`;
 }
 
 function cabInvite(el, d) {

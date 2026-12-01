@@ -11,11 +11,11 @@ ROUTES.admin = async (view, [tab]) => {
   const ov = await api("/api/admin/overview");
   view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(T("Админка Песочницы"))}</h1><p class="lead">${esc(T("Все участники, акции и обращения"))} · ${esc(me.email)}</p></div>
       <button class="btn ghost sm" id="out">${esc(T("Выйти"))}</button></section>
-    ${tabs("admin", [["overview", T("Обзор")], ["businesses", T("Бизнесы"), ov.businesses.pending], ["offers", T("Акции")], ["bookings", T("Заявки")],
+    ${tabs("admin", [["overview", T("Обзор")], ["businesses", T("Бизнесы"), ov.businesses.pending], ["offers", T("Акции")], ["bookings", T("Заявки")], ["reviews", T("Отзывы")],
       ["referrals", T("Приглашения")], ["support", T("Обращения"), ov.support_open], ["settings", T("Настройки")]], tab)}
     <div id="tab"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
   $("#out").onclick = async () => { await api("/api/auth/logout", {}); go("#/"); };
-  const fn = {overview: admOverview, businesses: admBusinesses, offers: admOffers, bookings: admBookings, referrals: admReferrals,
+  const fn = {overview: admOverview, businesses: admBusinesses, offers: admOffers, bookings: admBookings, reviews: admReviews, referrals: admReferrals,
     support: admSupport, settings: admSettings}[tab] || admOverview;
   await fn($("#tab"), ov);
 };
@@ -30,7 +30,7 @@ function admOverview(el, ov) {
   const k = (n, label) => `<div class="kpi"><small>${esc(T(label))}</small><b>${n}</b></div>`;
   const p = ov.businesses.pending;
   el.innerHTML = `<div class="kpis">${k(ov.businesses.active, "Бизнесов в каталоге")}${k(p, "Ждут проверки")}${k(ov.new_week, "Новых за 7 дней")}
-      ${k(ov.offers_live, "Активных акций")}${k(ov.bookings_week, "Заявок за 7 дней")}${k(ov.invited, "Пришли по приглашению")}${k(ov.support_open, "Открытых обращений")}</div>
+      ${k(ov.offers_live, "Активных акций")}${k(ov.bookings_week, "Заявок за 7 дней")}${k(ov.invited, "Пришли по приглашению")}${k(ov.support_open, "Открытых обращений")}${k(ov.reviews_week, "Отзывов за 7 дней")}${k(ov.customers, "Покупателей с профилем")}</div>
     ${p ? `<p class="note" style="margin-bottom:16px">${esc(T("Ждут проверки: {n}", {n: p}))} — <a href="#/admin/businesses">${esc(T("открыть"))}</a>.</p>` : ""}
     <section class="panel"><h2>${esc(T("Последние события"))}</h2>
       <ul class="log" style="margin-top:8px">${ov.log.map(l => `<li><time>${esc(fmtDate(l.at))}</time><span>${esc(logText(l.action))}${l.name ? ` <span class="muted">· ${esc(l.name)}</span>` : ""}</span></li>`).join("")
@@ -96,6 +96,17 @@ async function admBookings(el) {
     <div class="list">${rows.map(r => `<div class="item"><div><a href="#/b/${encodeURIComponent(r.slug)}"><b>${esc(r.biz)}</b></a><p class="muted small">${esc(T("Последняя: {d}", {d: fmtDate(r.last)}))}</p></div>
       <div class="row">${BK_STATUS.map(([s, n]) => r.n[s] ? `<span class="pill ${s === "new" ? "warn" : s === "declined" ? "bad" : "ok"}">${esc(T(n))}: ${r.n[s]}</span>` : "").join("")}</div></div>`).join("")
       || `<div class="empty"><h3>${esc(T("Заявок пока нет"))}</h3></div>`}</div>`;
+}
+
+async function admReviews(el) {
+  const d = await api("/api/admin/reviews");
+  el.innerHTML = `<p class="muted" style="margin:0 0 12px">${esc(T("Все отзывы покупателей. Скрытый отзыв не виден на странице и не влияет на рейтинг."))}</p>
+    <div class="list">${d.items.map(v => `<div class="item" data-id="${v.id}" style="${v.hidden ? "opacity:.6" : ""}"><div>
+      <b>${esc(v.name)}</b> <span class="muted small">${esc(v.email)}</span> ${stars(v.stars, "sm")} ${v.hidden ? `<span class="pill bad">${esc(T("скрыт"))}</span>` : ""}
+      <p class="small">${esc(T("о бизнесе"))} <a href="#/b/${encodeURIComponent(v.slug)}">${esc(v.biz)}</a> · ${esc(fmtDate(v.updated))}</p>${v.text ? `<p>${esc(v.text)}</p>` : ""}</div>
+      <button class="btn ${v.hidden ? "ghost" : "danger"} sm" data-h="${v.hidden ? 0 : 1}">${esc(T(v.hidden ? "Показать снова" : "Скрыть"))}</button></div>`).join("")
+      || `<div class="empty"><h3>${esc(T("Отзывов пока нет"))}</h3></div>`}</div>`;
+  $$(".item[data-id]", el).forEach(row => $("[data-h]", row).onclick = async e => { await put(`/api/admin/reviews/${row.dataset.id}`, {hidden: e.target.dataset.h === "1"}); render(); });
 }
 
 async function admReferrals(el) {

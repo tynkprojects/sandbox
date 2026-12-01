@@ -43,7 +43,7 @@ function plural(n, ru, en) {
 }
 
 async function api(path, body, method) {
-  const opt = {method: method || (body === undefined ? "GET" : "POST"), credentials: "include", headers: {"X-Sandbox": "1"}};
+  const opt = {method: method || (body === undefined ? "GET" : "POST"), credentials: "include", headers: {"X-Sandbox": "1", "X-Lang": LANG}};  // X-Lang — сервер отдаёт тексты бизнеса на языке страницы, если есть перевод
   if (body instanceof Blob) { opt.body = body; opt.headers["Content-Type"] = body.type || "application/octet-stream"; }
   else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
   let r;

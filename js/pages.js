@@ -35,7 +35,7 @@ ROUTES.catalog = async view => {
   const load = async () => {
     const d = await api("/api/catalog?" + new URLSearchParams({q: CAT.q, cat: CAT.cat, city: CAT.city}));
     const sel = $("#city");
-    if (sel && sel.options.length === 1) d.cities.forEach(c => sel.add(new Option(c, c, false, c === CAT.city)));
+    if (sel && sel.options.length === 1) d.cities.forEach(c => sel.add(new Option(c.label, c.value, false, c.value === CAT.city)));
     const filtered = CAT.q || CAT.cat || CAT.city;
     $("#list").innerHTML = d.items.length ? `<div class="cards">${d.items.map(bizCard).join("")}</div>`
       : filtered ? `<div class="empty"><h3>${esc(T("Ничего не нашли"))}</h3><p>${esc(T("Попробуйте другой запрос или категорию."))}</p></div>`

@@ -490,5 +490,11 @@ window.EN = {
 "О бизнесе": "About the business",
 "Так акция выглядит в ленте «Акции»": "This is how the offer looks in the “Offers” feed",
 "Заголовок акции": "Offer title",
-"Выключена — покупатели её не увидят": "Turned off — customers won't see it"
+"Выключена — покупатели её не увидят": "Turned off — customers won't see it",
+"Первая строка карточки, крупно и жирным. Что получает клиент — без цифр скидки, они в соседнем поле.": "The first line of the card, large and bold. What the customer gets — leave the discount figure for the next field.",
+"Яркая плашка справа от заголовка. Коротко, в 1–3 слова: −20%, 15 €, 1+1.": "A bright badge next to the title. Keep it to 1–3 words: −20%, €15, 1+1.",
+"Для кого, когда и как получить": "Who it's for, when and how to get it",
+"Обычный текст под заголовком: для кого акция, когда действует, как получить. Можно оставить пустым.": "Regular text under the title: who the offer is for, when it applies, how to get it. Can be left empty.",
+"Строка «До …» внизу карточки. После этой даты акция скроется сама.": "An “Until …” line at the bottom of the card. After this date the offer hides automatically.",
+"Снимите, чтобы временно скрыть акцию, не удаляя её.": "Untick to hide the offer temporarily without deleting it."
 };

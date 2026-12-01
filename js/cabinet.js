@@ -92,13 +92,19 @@ function cabCard(el, d) {
 }
 
 function offerForm(o = {}) {
+  // под каждым полем — где и как оно видно на карточке акции (см. предпросмотр справа)
+  const hint = t => `<small>${esc(T(t))}</small>`;
   return `<form class="form panel" data-id="${o.id || ""}"><button type="button" class="x-close" data-cancel aria-label="${esc(T("Закрыть"))}" title="${esc(T("Закрыть"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <h3>${esc(T(o.id ? "Изменить акцию" : "Новая акция"))}</h3>
-    <div class="grid2"><label class="field"><span>${esc(T("Заголовок"))}</span><input class="inp" name="title" value="${esc(o.title)}" maxlength="80" required placeholder="${esc(T("Например: Первое занятие бесплатно"))}"></label>
-      <label class="field"><span>${esc(T("Цена или скидка"))}</span><input class="inp" name="price" value="${esc(o.price)}" maxlength="40" placeholder="${esc(T("−20%, 15 €, 2 по цене 1"))}"></label></div>
-    <label class="field"><span>${esc(T("Условия"))}</span><textarea class="ta" name="text" maxlength="600" style="min-height:70px">${esc(o.text)}</textarea></label>
-    <div class="grid2"><label class="field"><span>${esc(T("Действует до"))} <small>${esc(T("(необязательно)"))}</small></span><input class="inp" name="until" type="date" value="${esc(o.until)}"></label>
-      <label class="ck" style="align-self:end"><input type="checkbox" name="active" ${o.active === false ? "" : "checked"}> <span>${esc(T("Показывать в каталоге"))}</span></label></div>
+    <div class="grid2"><label class="field"><span>${esc(T("Заголовок"))}</span><input class="inp" name="title" value="${esc(o.title)}" maxlength="80" required placeholder="${esc(T("Например: Первое занятие бесплатно"))}">
+        ${hint("Первая строка карточки, крупно и жирным. Что получает клиент — без цифр скидки, они в соседнем поле.")}</label>
+      <label class="field"><span>${esc(T("Цена или скидка"))}</span><input class="inp" name="price" value="${esc(o.price)}" maxlength="40" placeholder="${esc(T("−20%, 15 €, 2 по цене 1"))}">
+        ${hint("Яркая плашка справа от заголовка. Коротко, в 1–3 слова: −20%, 15 €, 1+1.")}</label></div>
+    <label class="field"><span>${esc(T("Условия"))}</span><textarea class="ta" name="text" maxlength="600" style="min-height:70px" placeholder="${esc(T("Для кого, когда и как получить"))}">${esc(o.text)}</textarea>
+      ${hint("Обычный текст под заголовком: для кого акция, когда действует, как получить. Можно оставить пустым.")}</label>
+    <div class="grid2"><label class="field"><span>${esc(T("Действует до"))} <small>${esc(T("(необязательно)"))}</small></span><input class="inp" name="until" type="date" value="${esc(o.until)}">
+        ${hint("Строка «До …» внизу карточки. После этой даты акция скроется сама.")}</label>
+      <label class="ck" style="align-self:start;margin-top:26px"><input type="checkbox" name="active" ${o.active === false ? "" : "checked"}> <span>${esc(T("Показывать в каталоге"))}<br><span class="muted small">${esc(T("Снимите, чтобы временно скрыть акцию, не удаляя её."))}</span></span></label></div>
     <p class="msg"></p><div class="row"><button class="btn">${esc(T(o.id ? "Сохранить" : "Добавить"))}</button><button type="button" class="btn ghost" data-cancel>${esc(T("Отмена"))}</button></div></form>`;
 }
 

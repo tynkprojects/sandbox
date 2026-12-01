@@ -377,3 +377,20 @@ body{overflow-x:clip}
 }
 .tabs .n.total{background:var(--card-2);color:var(--muted)}
 .seg .cnt{opacity:.7;font-variant-numeric:tabular-nums;margin-left:2px}
+/* переключатель «Показывать» у акций */
+.offer-row{align-items:center}
+.offer-row.off>div:nth-child(2){opacity:.6}
+.switch{display:inline-flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;flex:none;user-select:none}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .track{width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;transition:background .15s}
+.switch .knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+.switch input:checked+.track{background:var(--ok)}
+.switch input:checked+.track .knob{transform:translateX(18px)}
+.switch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
+.switch input:disabled+.track{opacity:.5;cursor:not-allowed}
+.switch .sw-l{font-size:.72rem;font-weight:600;color:var(--muted)}
+.offer-row>div:nth-child(2){flex:1 1 220px;min-width:0}
+/* акция: длинная цена/скидка переносится внутри карточки, а не вылезает за край */
+.offer h3{flex-wrap:wrap}
+.offer h3>span:first-child{flex:1 1 12ch;min-width:0;overflow-wrap:anywhere}
+.offer .price{flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}

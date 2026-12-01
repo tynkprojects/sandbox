@@ -103,13 +103,18 @@ function offerForm(o = {}) {
 }
 
 function cabOffers(el, d) {
-  const state = o => o.hidden ? `<span class="pill bad">${esc(T("Скрыта командой"))}</span>` : o.expired ? `<span class="pill">${esc(T("Закончилась"))}</span>`
-    : o.active ? `<span class="pill ok">${esc(T("Видна"))}</span>` : `<span class="pill">${esc(T("Выключена"))}</span>`;
-  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="muted" style="margin:0">${esc(T("Акции видны на вашей странице и в общей ленте «Акции»."))}</p>
-      <button class="btn" id="add">+ ${esc(T("Добавить акцию"))}</button></div><div id="of"></div>
-    <div class="list">${d.offers.map(o => `<div class="item" data-id="${o.id}"><div><b>${esc(o.title)}</b> ${o.price ? `<span class="pill warn">${esc(o.price)}</span>` : ""} ${state(o)}
+  // статус словами + переключатель «Показывать»: одно нажатие, без формы
+  const state = o => o.hidden ? `<span class="pill bad">${esc(T("Скрыта командой"))}</span>` : o.expired ? `<span class="pill">${esc(T("Закончилась — продлите дату"))}</span>`
+    : o.active ? `<span class="pill ok">${esc(T("Видна в каталоге"))}</span>` : `<span class="pill">${esc(T("Выключена"))}</span>`;
+  const rowHtml = o => `<div class="item offer-row${o.active && !o.hidden && !o.expired ? "" : " off"}" data-id="${o.id}">
+      <label class="switch" title="${esc(T(o.active ? "Выключить акцию" : "Включить акцию"))}"><input type="checkbox" role="switch" data-act ${o.active ? "checked" : ""} ${o.hidden ? "disabled" : ""}
+        aria-label="${esc(T("Показывать акцию"))}"><span class="track"><span class="knob"></span></span><span class="sw-l">${esc(T(o.active ? "Вкл." : "Выкл."))}</span></label>
+      <div><b>${esc(o.title)}</b> ${o.price ? `<span class="pill warn">${esc(o.price)}</span>` : ""} ${state(o)}
         ${o.text ? `<p>${esc(o.text)}</p>` : ""}${o.until ? `<p class="muted small">${esc(T("До {d}", {d: fmtDay(o.until)}))}</p>` : ""}</div>
-        <div class="row"><button class="btn ghost sm" data-edit>${esc(T("Изменить"))}</button><button class="btn danger sm" data-del>${esc(T("Удалить"))}</button></div></div>`).join("")
+      <div class="row"><button class="btn ghost sm" data-edit>${esc(T("Изменить"))}</button><button class="btn danger sm" data-del>${esc(T("Удалить"))}</button></div></div>`;
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="muted" style="margin:0">${esc(T("Акции видны на вашей странице и в общей ленте «Акции». Переключатель слева включает и выключает акцию."))}</p>
+      <button class="btn" id="add">+ ${esc(T("Добавить акцию"))}</button></div><div id="of"></div>
+    <div class="list">${d.offers.map(rowHtml).join("")
       || `<div class="empty"><h3>${esc(T("Акций пока нет"))}</h3><p>${esc(T("Добавьте первое предложение — оно появится на вашей странице и в ленте."))}</p></div>`}</div>`;
   const open = o => {
     $("#of").innerHTML = offerForm(o);
@@ -123,12 +128,21 @@ function cabOffers(el, d) {
       catch (x) { say($(".msg", f), x.message); }
     };
   };
-  $("#add").onclick = () => open();
-  $$(".item[data-id]", el).forEach(row => {
+  const wire = row => {
     const o = d.offers.find(x => x.id === +row.dataset.id);
     $("[data-edit]", row).onclick = () => open(o);
     $("[data-del]", row).onclick = async () => { if (confirm(T("Удалить акцию «{t}»?", {t: o.title}))) { await del(`/api/cabinet/offers/${o.id}`); render(); } };
-  });
+    $("[data-act]", row).onchange = async e => {
+      const on = e.target.checked;
+      try {
+        await put(`/api/cabinet/offers/${o.id}/active`, {active: on}); o.active = on;
+        toast(T(on ? (o.expired ? "Включена, но срок закончился — измените дату" : "Акция включена") : "Акция выключена"));
+        row.outerHTML = rowHtml(o); wire($(`.item[data-id="${o.id}"]`, el));  // перерисовать только эту строку
+      } catch (x) { e.target.checked = !on; toast(x.message); }
+    };
+  };
+  $("#add").onclick = () => open();
+  $$(".item[data-id]", el).forEach(wire);
 }
 
 function cabBookings(el, d) {

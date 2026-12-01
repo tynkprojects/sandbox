@@ -472,5 +472,16 @@ window.EN = {
 "{d}: письмо со ссылкой на пароль отправлено на {e}.": "{d}: an email with the password link was sent to {e}.",
 "Открыть страницу": "Open page",
 "Отправить ссылку ещё раз": "Send the link again",
-"Новое письмо отправлено на {e}. Ссылка на 3 дня; если письмо не дошло — перешлите её сами:": "A new email has been sent to {e}. The link is valid for 3 days; if the email doesn't arrive, forward it yourself:"
+"Новое письмо отправлено на {e}. Ссылка на 3 дня; если письмо не дошло — перешлите её сами:": "A new email has been sent to {e}. The link is valid for 3 days; if the email doesn't arrive, forward it yourself:",
+"Закончилась — продлите дату": "Expired — extend the date",
+"Видна в каталоге": "Visible in the catalogue",
+"Выключить акцию": "Turn the offer off",
+"Включить акцию": "Turn the offer on",
+"Показывать акцию": "Show offer",
+"Вкл.": "On",
+"Выкл.": "Off",
+"Акции видны на вашей странице и в общей ленте «Акции». Переключатель слева включает и выключает акцию.": "Offers are shown on your page and in the shared “Offers” feed. The switch on the left turns an offer on and off.",
+"Включена, но срок закончился — измените дату": "Turned on, but it has expired — change the date",
+"Акция включена": "Offer turned on",
+"Акция выключена": "Offer turned off"
 };

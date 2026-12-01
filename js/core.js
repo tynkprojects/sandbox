@@ -13,7 +13,7 @@ const isDark = () => (document.documentElement.dataset.theme || (DARK_OS.matches
 function setTheme(t) {
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
-  const b = document.getElementById("theme-btn"); if (b) { b.classList.toggle("dark", isDark()); b.dataset.tTitle = isDark() ? "Светлая тема" : "Тёмная тема"; b.title = T(b.dataset.tTitle); b.setAttribute("aria-label", b.title); }
+  document.querySelectorAll("#theme-seg button").forEach(b => { const on = (b.dataset.th === "dark") === isDark(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
 }
 try { const t = localStorage.getItem("sb_theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch { /* как в системе */ }
 
@@ -157,9 +157,11 @@ function go(hash, replace) {
 
 function drawMe() {
   const me = S.meta.me, box = $("#me-box");
+  $("#logout-btn").hidden = !me;
   if (!me) { box.innerHTML = `<a class="btn sm" href="#/login">${esc(T("Войти"))}</a>`; return; }
-  box.innerHTML = me.role === "owner" ? `<a class="btn sm" href="#/admin">${esc(T("Админка"))}</a>`
-    : me.role === "customer" ? `<a class="btn sm" href="#/me">${esc(T("Мой профиль"))}</a>` : `<a class="btn sm" href="#/cabinet">${esc(T("Мой кабинет"))}</a>`;
+  // на телефоне подпись прячется — остаётся квадратная иконка (шапка в одну строку)
+  const [href, label] = me.role === "owner" ? ["#/admin", T("Админка")] : me.role === "customer" ? ["#/me", T("Мой профиль")] : ["#/cabinet", T("Мой кабинет")];
+  box.innerHTML = `<a class="btn sm me-btn" href="${href}" title="${esc(label)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="me-lbl">${esc(label)}</span></a>`;
 }
 
 function supportModal(prefill) {
@@ -229,7 +231,9 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.addEventListener("hashchange", () => { if (NAV.skip) NAV.skip = false; else NAV.steps++; render(); window.scrollTo(0, 0); });
 document.addEventListener("DOMContentLoaded", () => {
   $("#support-btn").onclick = () => supportModal();
-  $("#theme-btn").onclick = () => { const t = isDark() ? "light" : "dark"; try { localStorage.setItem("sb_theme", t); } catch { /* только на эту загрузку */ } setTheme(t); };
+  $("#foot-support").onclick = e => { e.preventDefault(); supportModal(); };
+  $$("#theme-seg button").forEach(b => b.onclick = () => { try { localStorage.setItem("sb_theme", b.dataset.th); } catch { /* только на эту загрузку */ } setTheme(b.dataset.th); });
+  $("#logout-btn").onclick = async () => { await api("/api/auth/logout", {}); toast(T("Вы вышли")); go("#/", true); };
   DARK_OS.addEventListener("change", () => setTheme(document.documentElement.dataset.theme));
   $("#reload-btn").hidden = false;  // «Обновить» — всегда в шапке (в приложении на экране «Домой» другой нет)
   $("#reload-btn").onclick = e => { e.currentTarget.classList.add("spin"); hardReload(); };

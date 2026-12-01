@@ -520,5 +520,8 @@ window.EN = {
 "Так акция выглядит в ленте «Акции» — там все акции всех бизнесов.": "This is how the offer looks in the “Offers” feed — it lists offers from all businesses.",
 "В каталоге — карточка вашего бизнеса; акции видны как счётчик, сами — по нажатию.": "The catalogue shows your business card; offers appear as a counter and open on tap.",
 "Так акция выглядит в блоке «Акции» на вашей странице.": "This is how the offer looks in the “Offers” block on your page.",
-"Срок закончился — покупатели её не увидят": "Expired — customers won't see it"
+"Срок закончился — покупатели её не увидят": "Expired — customers won't see it",
+"Тема": "Theme",
+"Обновить страницу": "Refresh page",
+"Вы вышли": "You have signed out"
 };

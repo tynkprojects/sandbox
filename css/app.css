@@ -307,8 +307,6 @@ body{overflow-x:clip}
 /* полоска «Доступна новая версия» и вращение кнопки «Обновить» */
 .toast.upd{display:flex;gap:12px;align-items:center}
 .toast.upd .btn{background:var(--sand);color:var(--sand-ink)}
-#theme-btn .sun,#theme-btn.dark .moon{display:none}
-#theme-btn.dark .sun{display:block}
 #reload-btn.spin svg{animation:spin .8s linear infinite;transform-origin:12px 12px}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* адреса: редактор в кабинете и список «Где нас найти» */
@@ -422,3 +420,19 @@ body{overflow-x:clip}
 .of-prev .cards.one,.of-prev .offers.one{grid-template-columns:minmax(0,1fr)}
 .of-prev .bcard{pointer-events:none}
 @media (min-width:1100px){.of-prev .cards.one{max-width:262px}}  /* как колонка каталога на компьютере (4 в ряд) */
+/* шапка: строгие иконки одного размера; тема — переключатель как RU/EN */
+.iconbtn{width:34px;height:34px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--muted);cursor:pointer;padding:0;flex:none}
+.iconbtn:hover{color:var(--ink);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.iconbtn svg{width:17px;height:17px}
+.theme-seg button{display:inline-grid;place-items:center;padding:0;width:32px;height:32px}
+.theme-seg svg{width:16px;height:16px}
+.seg.lang button{height:32px}
+.navbtn svg{stroke-width:1.75}
+.top .right{gap:8px}
+#reload-btn.spin svg{animation:spin .8s linear infinite;transform-origin:center}
+@media (max-width:420px){.top .right{gap:5px}.iconbtn{width:32px;height:32px}.theme-seg button{width:28px}.seg.lang button{padding:5px 6px}}
+.me-btn{white-space:nowrap;height:34px}
+.me-btn svg{width:16px;height:16px;display:none}
+@media (max-width:640px){.me-btn{width:34px;padding:0}.me-btn svg{display:block}.me-lbl{display:none}}
+@media (max-width:360px){.top .right{gap:4px}.iconbtn,.me-btn{width:30px;height:30px}.theme-seg button{width:26px;height:30px}.seg.lang button{height:30px;padding:4px 5px}}
+@media (max-width:360px){#support-btn{display:none}}  /* на самых узких — «Поддержка» в подвале, шапка в одну строку */

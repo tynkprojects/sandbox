@@ -3,11 +3,11 @@
 const CAT = {q: "", cat: "", city: ""};
 
 function bizCard(b) {
-  const tags = [b.featured ? `<span class="pill warn">★ Рекомендуем</span>` : "",
-    b.offers ? `<span class="pill acc">${b.offers} ${plural(b.offers, "акция", "акции", "акций")}</span>` : "",
-    b.booking_on ? `<span class="pill">Запись онлайн</span>` : ""].join("");
+  const tags = [b.featured ? `<span class="pill warn">★ ${esc(T("Рекомендуем"))}</span>` : "",
+    b.offers ? `<span class="pill acc">${b.offers} ${esc(plural(b.offers, ["акция", "акции", "акций"], ["offer", "offers"]))}</span>` : "",
+    b.booking_on ? `<span class="pill">${esc(T("Запись онлайн"))}</span>` : ""].join("");
   return `<a class="bcard" href="#/b/${encodeURIComponent(b.slug)}">
-    <div class="bhead">${logoHtml(b)}<div><b>${esc(b.name)}</b><span class="muted small">${esc(b.category)}${b.city ? " · " + esc(b.city) : ""}</span></div></div>
+    <div class="bhead">${logoHtml(b)}<div><b>${esc(b.name)}</b><span class="muted small">${esc(catName(b.category))}${b.city ? " · " + esc(b.city) : ""}</span></div></div>
     ${b.short ? `<p>${esc(b.short)}</p>` : ""}<div class="bfoot">${tags}</div></a>`;
 }
 
@@ -15,30 +15,30 @@ function offerCard(o, withBiz = true) {
   return `<article class="offer"${o.color ? ` style="--c:${esc(o.color)}"` : ""}>
     <h3><span>${esc(o.title)}</span>${o.price ? `<span class="price">${esc(o.price)}</span>` : ""}</h3>
     ${o.text ? `<p>${esc(o.text)}</p>` : ""}
-    ${o.until ? `<span class="muted small">До ${esc(fmtDay(o.until))}</span>` : ""}
+    ${o.until ? `<span class="muted small">${esc(T("До {d}", {d: fmtDay(o.until)}))}</span>` : ""}
     ${withBiz ? `<a class="by" href="#/b/${encodeURIComponent(o.slug)}">${logoHtml({logo: o.logo, color: o.color, name: o.biz})}<span><b>${esc(o.biz)}</b>${o.city ? " · " + esc(o.city) : ""}</span></a>` : ""}
   </article>`;
 }
 
+const catChips = () => `<div class="chips" id="cats">${["", ...S.meta.categories].map(c => `<button class="chip ${CAT.cat === c ? "on" : ""}" data-c="${esc(c)}">${esc(c ? catName(c) : T("Все"))}</button>`).join("")}</div>`;
+
 ROUTES.catalog = async view => {
-  const cats = S.meta.categories;
-  view.innerHTML = `<section class="hero"><div><h1>Предложения от владельцев приложений</h1>
-      <p class="lead">Бизнесы сообщества Tynk: акции, запись онлайн и связь напрямую — без посредников.</p></div>
-      <a class="btn sand" href="#/join">Разместить свой бизнес</a></section>
-    <div class="filters"><input class="inp" id="q" type="search" placeholder="Поиск: название, услуга, город" value="${esc(CAT.q)}" aria-label="Поиск">
-      <select class="sel" id="city" aria-label="Город"><option value="">Все города</option></select></div>
-    <div class="chips" id="cats">${["", ...cats].map(c => `<button class="chip ${CAT.cat === c ? "on" : ""}" data-c="${esc(c)}">${esc(c || "Все")}</button>`).join("")}</div>
-    <div id="list"><div class="loading">Загружаем…</div></div>`;
+  view.innerHTML = `<section class="hero"><div><h1>${esc(T("Предложения от владельцев приложений"))}</h1>
+      <p class="lead">${esc(T("Бизнесы сообщества Tynk: акции, запись онлайн и связь напрямую — без посредников."))}</p></div>
+      <a class="btn sand" href="#/join">${esc(T("Разместить свой бизнес"))}</a></section>
+    <div class="filters"><input class="inp" id="q" type="search" placeholder="${esc(T("Поиск: название, услуга, город"))}" value="${esc(CAT.q)}" aria-label="${esc(T("Поиск"))}">
+      <select class="sel" id="city" aria-label="${esc(T("Город"))}"><option value="">${esc(T("Все города"))}</option></select></div>
+    ${catChips()}
+    <div id="list"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
   let timer;
   const load = async () => {
-    const qs = new URLSearchParams({q: CAT.q, cat: CAT.cat, city: CAT.city});
-    const d = await api("/api/catalog?" + qs);
+    const d = await api("/api/catalog?" + new URLSearchParams({q: CAT.q, cat: CAT.cat, city: CAT.city}));
     const sel = $("#city");
     if (sel && sel.options.length === 1) d.cities.forEach(c => sel.add(new Option(c, c, false, c === CAT.city)));
     const filtered = CAT.q || CAT.cat || CAT.city;
     $("#list").innerHTML = d.items.length ? `<div class="cards">${d.items.map(bizCard).join("")}</div>`
-      : filtered ? `<div class="empty"><h3>Ничего не нашли</h3><p>Попробуйте другой запрос или категорию.</p></div>`
-      : `<div class="empty"><h3>Здесь пока пусто</h3><p>Каталог только открылся. Разместите свой бизнес первым — это займёт пару минут.</p><a class="btn" href="#/join">Разместить бизнес</a></div>`;
+      : filtered ? `<div class="empty"><h3>${esc(T("Ничего не нашли"))}</h3><p>${esc(T("Попробуйте другой запрос или категорию."))}</p></div>`
+      : `<div class="empty"><h3>${esc(T("Здесь пока пусто"))}</h3><p>${esc(T("Каталог только открылся. Разместите свой бизнес первым — это займёт пару минут."))}</p><a class="btn" href="#/join">${esc(T("Разместить бизнес"))}</a></div>`;
   };
   $("#q").oninput = e => { CAT.q = e.target.value.trim(); clearTimeout(timer); timer = setTimeout(load, 250); };
   $("#city").onchange = e => { CAT.city = e.target.value; load(); };
@@ -47,13 +47,12 @@ ROUTES.catalog = async view => {
 };
 
 ROUTES.offers = async view => {
-  view.innerHTML = `<section class="hero"><div><h1>Акции и предложения</h1><p class="lead">Свежие скидки и спецпредложения бизнесов сообщества. Условия — у самого бизнеса.</p></div></section>
-    <div class="chips" id="cats">${["", ...S.meta.categories].map(c => `<button class="chip ${CAT.cat === c ? "on" : ""}" data-c="${esc(c)}">${esc(c || "Все")}</button>`).join("")}</div>
-    <div id="list"><div class="loading">Загружаем…</div></div>`;
+  view.innerHTML = `<section class="hero"><div><h1>${esc(T("Акции и предложения"))}</h1><p class="lead">${esc(T("Свежие скидки и спецпредложения бизнесов сообщества. Условия — у самого бизнеса."))}</p></div></section>
+    ${catChips()}<div id="list"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
   const load = async () => {
     const d = await api("/api/offers?" + new URLSearchParams({cat: CAT.cat}));
     $("#list").innerHTML = d.items.length ? `<div class="offers">${d.items.map(o => offerCard(o)).join("")}</div>`
-      : `<div class="empty"><h3>Пока нет активных акций</h3><p>Загляните позже — бизнесы добавляют предложения в своих кабинетах.</p></div>`;
+      : `<div class="empty"><h3>${esc(T("Пока нет активных акций"))}</h3><p>${esc(T("Загляните позже — бизнесы добавляют предложения в своих кабинетах."))}</p></div>`;
   };
   $$("#cats .chip").forEach(b => b.onclick = () => { CAT.cat = b.dataset.c; $$("#cats .chip").forEach(x => x.classList.toggle("on", x === b)); load(); });
   await load();
@@ -61,46 +60,45 @@ ROUTES.offers = async view => {
 
 ROUTES.b = async (view, [slug]) => {
   const b = await api(`/api/b/${encodeURIComponent(slug || "")}`);
-  document.title = `${b.name} — Песочница`;
-  const links = [
-    b.website && `<a class="btn ghost sm" href="${esc(b.website)}" target="_blank" rel="noopener nofollow">Сайт ↗</a>`,
-    b.ios_url && `<a class="btn ghost sm" href="${esc(b.ios_url)}" target="_blank" rel="noopener nofollow">App Store ↗</a>`,
-    b.android_url && `<a class="btn ghost sm" href="${esc(b.android_url)}" target="_blank" rel="noopener nofollow">Google Play ↗</a>`].filter(Boolean).join("");
+  document.title = `${b.name} — ${T("Песочница")}`;
+  const ext = (url, label) => url ? `<a class="btn ghost sm" href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(label)} ↗</a>` : "";
+  const links = ext(b.website, T("Сайт")) + ext(b.ios_url, "App Store") + ext(b.android_url, "Google Play");
   const contacts = [
-    b.phone && `<div class="field"><span>Телефон</span><span class="tel">${esc(b.phone)}</span></div>`,
-    b.email && `<div class="field"><span>Почта</span><span class="tel">${esc(b.email)}</span></div>`].filter(Boolean).join("");
-  view.innerHTML = `${b.preview ? `<p class="note preview">${esc(b.preview)}</p>` : ""}
+    b.phone && `<div class="field"><span>${esc(T("Телефон"))}</span><span class="tel">${esc(b.phone)}</span></div>`,
+    b.email && `<div class="field"><span>${esc(T("Почта"))}</span><span class="tel">${esc(b.email)}</span></div>`].filter(Boolean).join("");
+  const preview = {pending: "Карточка на проверке — её видите только вы", blocked: "Карточка заблокирована — её видите только вы", paused: "Карточка на паузе — её видите только вы"}[b.preview];
+  view.innerHTML = `${preview ? `<p class="note preview">${esc(T(preview))}</p>` : ""}
     <article class="bpage" style="--c:${esc(b.color)}"><div class="cover"></div><div class="inner">
       ${logoHtml(b, "lg")}
       <h1>${esc(b.name)}</h1>
-      <p class="muted" style="margin:4px 0 0">${esc(b.category)}${b.city ? " · " + esc(b.city) : ""}</p>
+      <p class="muted" style="margin:4px 0 0">${esc(catName(b.category))}${b.city ? " · " + esc(b.city) : ""}</p>
       ${b.short ? `<p class="lead" style="color:var(--ink)">${esc(b.short)}</p>` : ""}
       <div class="acts">
-        ${b.phone ? `<a class="btn" href="${esc(telHref(b.phone))}">Позвонить</a>` : ""}
-        ${b.booking_on ? `<a class="btn ${b.phone ? "ghost" : ""}" href="#book" id="to-book">Записаться</a>` : ""}
-        ${b.pay_url ? `<a class="btn sand" href="${esc(b.pay_url)}" target="_blank" rel="noopener nofollow">Оплатить ↗</a>` : ""}
+        ${b.phone ? `<a class="btn" href="${esc(telHref(b.phone))}">${esc(T("Позвонить"))}</a>` : ""}
+        ${b.booking_on ? `<a class="btn ${b.phone ? "ghost" : ""}" href="#book" id="to-book">${esc(T("Записаться"))}</a>` : ""}
+        ${b.pay_url ? `<a class="btn sand" href="${esc(b.pay_url)}" target="_blank" rel="noopener nofollow">${esc(T("Оплатить"))} ↗</a>` : ""}
         ${links}
       </div>
-      ${b.pay_url ? `<p class="muted small" style="margin:8px 0 0">Оплата проходит на странице самого бизнеса.</p>` : ""}
+      ${b.pay_url ? `<p class="muted small" style="margin:8px 0 0">${esc(T("Оплата проходит на странице самого бизнеса."))}</p>` : ""}
     </div></article>
     <div class="cols">
       <div>
-        ${b.offers.length ? `<section class="panel"><h2>Акции</h2><div class="offers" style="margin-top:12px">${b.offers.map(o => offerCard(o, false)).join("")}</div></section>` : ""}
-        ${b.about ? `<section class="panel"><h2>О нас</h2><p class="about">${esc(b.about)}</p></section>` : ""}
-        ${!b.offers.length && !b.about ? `<section class="panel"><p class="muted" style="margin:0">Бизнес ещё не рассказал о себе подробнее.</p></section>` : ""}
+        ${b.offers.length ? `<section class="panel"><h2>${esc(T("Акции"))}</h2><div class="offers" style="margin-top:12px">${b.offers.map(o => offerCard(o, false)).join("")}</div></section>` : ""}
+        ${b.about ? `<section class="panel"><h2>${esc(T("О нас"))}</h2><p class="about">${esc(b.about)}</p></section>` : ""}
+        ${!b.offers.length && !b.about ? `<section class="panel"><p class="muted" style="margin:0">${esc(T("Бизнес ещё не рассказал о себе подробнее."))}</p></section>` : ""}
       </div>
       <div>
-        ${contacts ? `<section class="panel"><h2>Контакты</h2><div class="form" style="margin-top:10px">${contacts}</div></section>` : ""}
-        ${b.booking_on ? `<section class="panel" id="book"><h2>Запись</h2><p class="lead small">Оставьте телефон — ${esc(b.name)} свяжется с вами и подтвердит время.</p>
+        ${contacts ? `<section class="panel"><h2>${esc(T("Контакты"))}</h2><div class="form" style="margin-top:10px">${contacts}</div></section>` : ""}
+        ${b.booking_on ? `<section class="panel" id="book"><h2>${esc(T("Запись"))}</h2><p class="lead small">${esc(T("Оставьте телефон — {name} свяжется с вами и подтвердит время.", {name: b.name}))}</p>
           <form class="form" id="bk" style="margin-top:12px">
-            <label class="field"><span>Ваше имя</span><input class="inp" name="name" autocomplete="name" required maxlength="60"></label>
-            <label class="field"><span>Телефон</span><input class="inp" name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
-            <label class="field"><span>Когда удобно</span><input class="inp" name="wish" maxlength="80" placeholder="Например: пятница после 18:00"></label>
-            ${b.offers.length ? `<label class="field"><span>По акции</span><select class="sel" name="offer"><option value="">Без акции</option>${b.offers.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join("")}</select></label>` : ""}
-            <label class="field"><span>Комментарий <small>(необязательно)</small></span><textarea class="ta" name="comment" maxlength="500" style="min-height:70px"></textarea></label>
-            <label class="ck"><input type="checkbox" required> <span>Согласен(на) передать имя и телефон этому бизнесу для связи. <a href="privacy.html" target="_blank">Подробнее</a></span></label>
+            <label class="field"><span>${esc(T("Ваше имя"))}</span><input class="inp" name="name" autocomplete="name" required maxlength="60"></label>
+            <label class="field"><span>${esc(T("Телефон"))}</span><input class="inp" name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
+            <label class="field"><span>${esc(T("Когда удобно"))}</span><input class="inp" name="wish" maxlength="80" placeholder="${esc(T("Например: пятница после 18:00"))}"></label>
+            ${b.offers.length ? `<label class="field"><span>${esc(T("По акции"))}</span><select class="sel" name="offer"><option value="">${esc(T("Без акции"))}</option>${b.offers.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join("")}</select></label>` : ""}
+            <label class="field"><span>${esc(T("Комментарий"))} <small>${esc(T("(необязательно)"))}</small></span><textarea class="ta" name="comment" maxlength="500" style="min-height:70px"></textarea></label>
+            <label class="ck"><input type="checkbox" required> <span>${esc(T("Согласен(на) передать имя и телефон этому бизнесу для связи."))} <a href="privacy.html" target="_blank">${esc(T("Подробнее"))}</a></span></label>
             <p class="msg" id="bk-m"></p>
-            <button class="btn">Отправить заявку</button>
+            <button class="btn">${esc(T("Отправить заявку"))}</button>
           </form></section>` : ""}
       </div>
     </div>`;
@@ -111,7 +109,7 @@ ROUTES.b = async (view, [slug]) => {
     await busy(btn, async () => {
       try {
         await api(`/api/b/${encodeURIComponent(slug)}/booking`, {name: f.get("name"), phone: f.get("phone"), wish: f.get("wish"), comment: f.get("comment"), offer: f.get("offer") || null});
-        $("#book").innerHTML = `<h2>Заявка отправлена</h2><p class="lead">${esc(b.name)} получил(а) вашу заявку и свяжется с вами по телефону.</p>`;
+        $("#book").innerHTML = `<h2>${esc(T("Заявка отправлена"))}</h2><p class="lead">${esc(T("{name} получил(а) вашу заявку и свяжется с вами по телефону.", {name: b.name}))}</p>`;
       } catch (x) { say($("#bk-m"), x.message); }
     });
   };
@@ -119,14 +117,14 @@ ROUTES.b = async (view, [slug]) => {
 
 ROUTES.login = async view => {
   if (S.meta.me) return go(S.meta.me.role === "owner" ? "#/admin" : "#/cabinet");
-  view.innerHTML = `<section class="panel auth"><h1>Вход в кабинет</h1><p class="lead small">Для бизнесов сообщества и команды Песочницы.</p>
+  view.innerHTML = `<section class="panel auth"><h1>${esc(T("Вход в кабинет"))}</h1><p class="lead small">${esc(T("Для бизнесов сообщества и команды Песочницы."))}</p>
     <form class="form" id="lf" style="margin-top:16px">
-      <label class="field"><span>Почта</span><input class="inp" name="email" type="email" autocomplete="username" required></label>
-      <label class="field"><span>Пароль</span><input class="inp" name="password" type="password" autocomplete="current-password" required></label>
-      <p class="msg" id="lm"></p><button class="btn">Войти</button>
-      <p class="small muted" style="margin:0">Нет кабинета? <a href="#/join">Разместить бизнес</a>. Забыли пароль? <a href="#" id="forgot">Напишите в поддержку</a> — пришлём ссылку для нового.</p>
+      <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" autocomplete="username" required></label>
+      <label class="field"><span>${esc(T("Пароль"))}</span><input class="inp" name="password" type="password" autocomplete="current-password" required></label>
+      <p class="msg" id="lm"></p><button class="btn">${esc(T("Войти"))}</button>
+      <p class="small muted" style="margin:0">${esc(T("Нет кабинета?"))} <a href="#/join">${esc(T("Разместить бизнес"))}</a>. ${esc(T("Забыли пароль?"))} <a href="#" id="forgot">${esc(T("Напишите в поддержку"))}</a> — ${esc(T("пришлём ссылку для нового."))}</p>
     </form></section>`;
-  $("#forgot").onclick = e => { e.preventDefault(); supportModal("Забыл(а) пароль от кабинета. Моя почта: "); };
+  $("#forgot").onclick = e => { e.preventDefault(); supportModal(T("Забыл(а) пароль от кабинета. Моя почта: ")); };
   $("#lf").onsubmit = async e => {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -139,17 +137,17 @@ ROUTES.login = async view => {
 
 ROUTES.join = async (view, [code]) => {
   if (S.meta.me) return go("#/cabinet");
-  view.innerHTML = `<section class="panel auth"><h1>Разместить бизнес</h1>
-    <p class="lead small">Заведите кабинет: оформите карточку, добавьте акции и принимайте заявки на запись.${S.meta.moderation ? " Карточка появится в каталоге после короткой проверки." : ""}</p>
-    ${code ? `<p class="note small" style="margin-top:12px">Вы регистрируетесь по приглашению.</p>` : ""}
+  view.innerHTML = `<section class="panel auth"><h1>${esc(T("Разместить бизнес"))}</h1>
+    <p class="lead small">${esc(T("Заведите кабинет: оформите карточку, добавьте акции и принимайте заявки на запись."))}${S.meta.moderation ? " " + esc(T("Карточка появится в каталоге после короткой проверки.")) : ""}</p>
+    ${code ? `<p class="note small" style="margin-top:12px">${esc(T("Вы регистрируетесь по приглашению."))}</p>` : ""}
     <form class="form" id="jf" style="margin-top:16px">
-      <label class="field"><span>Название бизнеса или приложения</span><input class="inp" name="business" required maxlength="60"></label>
-      <label class="field"><span>Ваше имя</span><input class="inp" name="name" autocomplete="name" required maxlength="60"></label>
-      <label class="field"><span>Почта</span><input class="inp" name="email" type="email" autocomplete="email" required><small>Это логин для входа</small></label>
-      <label class="field"><span>Пароль</span><input class="inp" name="password" type="password" autocomplete="new-password" minlength="8" required><small>Не короче 8 символов</small></label>
-      <label class="ck"><input type="checkbox" required> <span>Принимаю <a href="privacy.html" target="_blank">условия обработки данных</a></span></label>
-      <p class="msg" id="jm"></p><button class="btn">Создать кабинет</button>
-      <p class="small muted" style="margin:0">Уже есть кабинет? <a href="#/login">Войти</a></p>
+      <label class="field"><span>${esc(T("Название бизнеса или приложения"))}</span><input class="inp" name="business" required maxlength="60"></label>
+      <label class="field"><span>${esc(T("Ваше имя"))}</span><input class="inp" name="name" autocomplete="name" required maxlength="60"></label>
+      <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" autocomplete="email" required><small>${esc(T("Это логин для входа"))}</small></label>
+      <label class="field"><span>${esc(T("Пароль"))}</span><input class="inp" name="password" type="password" autocomplete="new-password" minlength="8" required><small>${esc(T("Не короче 8 символов"))}</small></label>
+      <label class="ck"><input type="checkbox" required> <span>${esc(T("Принимаю"))} <a href="privacy.html" target="_blank">${esc(T("условия обработки данных"))}</a></span></label>
+      <p class="msg" id="jm"></p><button class="btn">${esc(T("Создать кабинет"))}</button>
+      <p class="small muted" style="margin:0">${esc(T("Уже есть кабинет?"))} <a href="#/login">${esc(T("Войти"))}</a></p>
     </form></section>`;
   $("#jf").onsubmit = async e => {
     e.preventDefault();
@@ -166,16 +164,16 @@ ROUTES.join = async (view, [code]) => {
 ROUTES.reset = async (view, [token]) => {
   let info;
   try { info = await api(`/api/auth/reset/${encodeURIComponent(token || "")}`); }
-  catch (x) { view.innerHTML = `<div class="empty"><h3>Ссылка не работает</h3><p>${esc(x.message)}</p><a class="btn ghost" href="#/login">Ко входу</a></div>`; return; }
-  view.innerHTML = `<section class="panel auth"><h1>Новый пароль</h1><p class="lead small">${esc(info.name)}, задайте пароль для входа с почтой <b>${esc(info.email)}</b>.</p>
+  catch (x) { view.innerHTML = `<div class="empty"><h3>${esc(T("Ссылка не работает"))}</h3><p>${esc(x.message)}</p><a class="btn ghost" href="#/login">${esc(T("Ко входу"))}</a></div>`; return; }
+  view.innerHTML = `<section class="panel auth"><h1>${esc(T("Новый пароль"))}</h1><p class="lead small">${esc(T("{name}, задайте пароль для входа с почтой {email}.", {name: info.name, email: info.email}))}</p>
     <form class="form" id="rf" style="margin-top:16px">
       <input type="email" autocomplete="username" value="${esc(info.email)}" hidden>
-      <label class="field"><span>Пароль</span><input class="inp" name="password" type="password" autocomplete="new-password" minlength="8" required><small>Не короче 8 символов</small></label>
-      <p class="msg" id="rm"></p><button class="btn">Сохранить и войти</button></form></section>`;
+      <label class="field"><span>${esc(T("Пароль"))}</span><input class="inp" name="password" type="password" autocomplete="new-password" minlength="8" required><small>${esc(T("Не короче 8 символов"))}</small></label>
+      <p class="msg" id="rm"></p><button class="btn">${esc(T("Сохранить и войти"))}</button></form></section>`;
   $("#rf").onsubmit = async e => {
     e.preventDefault();
     await busy($("#rf button"), async () => {
-      try { await api("/api/auth/reset", {token, password: new FormData(e.target).get("password")}); go("#/login"); toast("Пароль сохранён"); }
+      try { await api("/api/auth/reset", {token, password: new FormData(e.target).get("password")}); go("#/login"); toast(T("Пароль сохранён")); }
       catch (x) { say($("#rm"), x.message); }
     });
   };

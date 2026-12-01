@@ -17,7 +17,7 @@ function offerCard(o, withBiz = true) {
     <h3><span>${esc(o.title)}</span>${o.price ? `<span class="price">${esc(o.price)}</span>` : ""}</h3>
     ${o.text ? `<p>${esc(o.text)}</p>` : ""}
     ${o.until ? `<span class="muted small">${esc(T("До {d}", {d: fmtDay(o.until)}))}</span>` : ""}
-    ${withBiz ? `<a class="by" href="#/b/${encodeURIComponent(o.slug)}">${logoHtml({logo: o.logo, color: o.color, name: o.biz})}<span><b>${esc(o.biz)}</b>${placeLabel(o) ? " · " + esc(placeLabel(o)) : ""}</span></a>` : ""}
+    ${withBiz ? `<a class="by" href="#/b/${encodeURIComponent(o.slug)}">${logoHtml({logo: o.logo, color: o.color, name: o.biz})}<span><b>${esc(o.biz)}</b>${placeLabel(o) ? " · " + esc(placeLabel(o)) : ""}</span><span class="more">${esc(T("О бизнесе"))} →</span></a>` : ""}
   </article>`;
 }
 
@@ -86,7 +86,8 @@ ROUTES.b = async (view, [slug]) => {
   const links = ext(b.website, T("Сайт")) + ext(b.ios_url, "App Store") + ext(b.android_url, "Google Play");
   const contacts = [
     b.phone && `<div class="field"><span>${esc(T("Телефон"))}</span><span class="tel">${esc(b.phone)}</span></div>`,
-    b.email && `<div class="field"><span>${esc(T("Почта"))}</span><span class="tel">${esc(b.email)}</span></div>`].filter(Boolean).join("");
+    b.email && `<div class="field"><span>${esc(T("Почта"))}</span><a class="tel" href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>`,
+    b.website && `<div class="field"><span>${esc(T("Сайт"))}</span><a class="tel" href="${esc(b.website)}" target="_blank" rel="noopener nofollow">${esc(b.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ↗</a></div>`].filter(Boolean).join("");
   const preview = {empty: "Карточка появится в каталоге, когда вы заполните «Коротко — чем вы полезны» в кабинете. Сейчас её видите только вы", pending: "Карточка на проверке — её видите только вы", blocked: "Карточка заблокирована — её видите только вы", paused: "Карточка на паузе — её видите только вы"}[b.preview];
   view.innerHTML = `${backBar()}${preview ? `<p class="note preview">${esc(T(preview))}</p>` : ""}
     <article class="bpage" style="--c:${esc(b.color)}"><div class="cover"></div><div class="inner">
@@ -203,6 +204,7 @@ ROUTES.join = async (view, [code]) => {
         <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" autocomplete="email" required></label>
         <label class="field"><span>${esc(T("Телефон"))} <small>${esc(T("(необязательно)"))}</small></span><input class="inp" name="phone" type="tel" autocomplete="tel" maxlength="30"></label>
       </div>
+      <label class="field"><span>${esc(T("Сайт"))} <small>${esc(T("(необязательно)"))}</small></span><input class="inp" name="website" type="url" placeholder="https://" autocomplete="url"></label>
       <label class="field"><span>${esc(T("Пара слов о бизнесе"))} <small>${esc(T("(необязательно)"))}</small></span><textarea class="ta" name="about" maxlength="1000" style="min-height:80px" placeholder="${esc(T("Чем занимаетесь, какие акции хотите разместить"))}"></textarea></label>
       <label class="ck"><input type="checkbox" required> <span>${esc(T("Принимаю"))} <a href="privacy.html" target="_blank">${esc(T("условия обработки данных"))}</a></span></label>
       <p class="msg" id="jm"></p><button class="btn">${esc(T("Отправить заявку"))}</button>

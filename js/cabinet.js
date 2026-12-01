@@ -36,6 +36,8 @@ function cabCard(el, d) {
       <label class="field"><span>${esc(T("Название"))}</span><input class="inp" name="name" value="${esc(b.name)}" maxlength="60" required></label>
       <label class="field"><span>${esc(T("Категория"))}</span><select class="sel" name="category">${d.categories.map(c => `<option value="${esc(c)}" ${c === b.category ? "selected" : ""}>${esc(catName(c))}</option>`).join("")}</select></label>
       <label class="field"><span>${esc(T("Телефон для звонков"))}</span><input class="inp" name="phone" type="tel" value="${esc(b.phone)}" maxlength="30"><small>${esc(T("На телефоне клиента будет кнопка «Позвонить»"))}</small></label>
+      <label class="field"><span>${esc(T("Сайт"))}</span><input class="inp" name="website" type="url" value="${esc(b.website)}" placeholder="https://"><small>${esc(T("Кнопка «Сайт» на вашей странице"))}</small></label>
+      <label class="field"><span>${esc(T("Почта для клиентов"))}</span><input class="inp" name="email" type="email" value="${esc(b.email)}"><small>${esc(T("Видна в «Контактах» на вашей странице"))}</small></label>
     </div>
     <div class="field"><span>${esc(T("Где вы работаете"))}</span>
       <div class="locs" id="locs"></div>
@@ -45,10 +47,8 @@ function cabCard(el, d) {
     <label class="field"><span>${esc(T("Коротко — чем вы полезны"))}</span><input class="inp" name="short" value="${esc(b.short)}" maxlength="140" placeholder="${esc(T("Одна фраза для карточки в каталоге"))}"></label>
     <label class="field"><span>${esc(T("Подробно о вас"))}</span><textarea class="ta" name="about" maxlength="3000">${esc(b.about)}</textarea></label>
     <p class="muted small" style="margin:-6px 0 0">${esc(T("Тексты карточки и акций показываются так, как вы их написали, — на любом языке сайта."))}</p>
-    <h3>${esc(T("Ссылки"))}</h3>
+    <h3>${esc(T("Приложения и оплата"))}</h3>
     <div class="grid2">
-      <label class="field"><span>${esc(T("Сайт"))}</span><input class="inp" name="website" value="${esc(b.website)}" placeholder="https://"></label>
-      <label class="field"><span>${esc(T("Почта для клиентов"))}</span><input class="inp" name="email" type="email" value="${esc(b.email)}"></label>
       <label class="field"><span>${esc(T("Приложение в App Store"))}</span><input class="inp" name="ios_url" value="${esc(b.ios_url)}" placeholder="https://apps.apple.com/…"></label>
       <label class="field"><span>${esc(T("Приложение в Google Play"))}</span><input class="inp" name="android_url" value="${esc(b.android_url)}" placeholder="https://play.google.com/…"></label>
     </div>

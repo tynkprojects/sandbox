@@ -394,3 +394,4 @@ body{overflow-x:clip}
 .offer h3{flex-wrap:wrap}
 .offer h3>span:first-child{flex:1 1 12ch;min-width:0;overflow-wrap:anywhere}
 .offer .price{flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}
+.offer .by .more{margin-left:auto;font-weight:600;color:var(--accent);white-space:nowrap}

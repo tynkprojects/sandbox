@@ -167,7 +167,7 @@ async function admApplications(el) {
         <b>${esc(a.business)}</b> <span class="pill ${APP_ST[a.status][0]}">${esc(T(APP_ST[a.status][1]))}</span>
         <p class="muted small">${esc(a.name)} · ${esc(a.email)}${a.phone ? " · " + esc(a.phone) : ""} · ${esc(fmtDate(a.created))}</p>
         <p class="small">${[a.category && catName(a.category), a.city && `${flag(a.country)} ${a.city}`, a.ref_code && T("по приглашению")].filter(Boolean).map(esc).join(" · ")}</p>
-        ${a.about ? `<p class="small">${esc(a.about)}</p>` : ""}</div>
+        ${a.website ? `<p class="small"><a href="${esc(a.website)}" target="_blank" rel="noopener nofollow">${esc(a.website)} ↗</a></p>` : ""}${a.about ? `<p class="small">${esc(a.about)}</p>` : ""}</div>
       ${a.status === "approved" && a.slug ? `<a class="btn ghost sm" href="#/b/${encodeURIComponent(a.slug)}">${esc(T("Страница"))}</a>` : `<a class="btn sm" href="#/admin/applications/${a.id}">${esc(T("Открыть"))}</a>`}</div>`).join("")
       || `<div class="empty"><h3>${esc(T("Запросов пока нет"))}</h3><p>${esc(T("Когда кто-то нажмёт «Разместить бизнес» и отправит форму, запрос появится здесь, а вам придёт письмо."))}</p></div>`}</div>`;
 }
@@ -191,6 +191,7 @@ async function admFounder(view, id) {
       <label class="field"><span>${esc(T("Имя фаундера"))}</span><input class="inp" name="name" value="${esc(a.name)}" maxlength="60" required></label>
       <label class="field"><span>${esc(T("Почта — логин фаундера"))}</span><input class="inp" name="email" type="email" value="${esc(a.email)}" required></label>
       <label class="field"><span>${esc(T("Телефон"))}</span><input class="inp" name="phone" type="tel" value="${esc(a.phone)}" maxlength="30"></label>
+      <label class="field"><span>${esc(T("Сайт"))}</span><input class="inp" name="website" type="url" value="${esc(a.website)}" placeholder="https://"></label>
       <label class="field"><span>${esc(T("Язык писем фаундеру"))}</span><select class="sel" name="lang">${opt("ru", "Русский", (a.lang || "ru") === "ru")}${opt("en", "English", a.lang === "en")}</select></label>
       <label class="field"><span>${esc(T("Страна"))}</span><select class="sel" name="country">${opt("", T("Страна"))}${countriesSorted(S.meta.countries).map(c => opt(c, `${flag(c)} ${countryName(c)}`, c === a.country)).join("")}</select></label>
       <label class="field"><span>${esc(T("Город"))}</span><input class="inp" name="city" value="${esc(a.city)}" maxlength="60"></label>

@@ -483,5 +483,9 @@ window.EN = {
 "Акции видны на вашей странице и в общей ленте «Акции». Переключатель слева включает и выключает акцию.": "Offers are shown on your page and in the shared “Offers” feed. The switch on the left turns an offer on and off.",
 "Включена, но срок закончился — измените дату": "Turned on, but it has expired — change the date",
 "Акция включена": "Offer turned on",
-"Акция выключена": "Offer turned off"
+"Акция выключена": "Offer turned off",
+"Кнопка «Сайт» на вашей странице": "A “Website” button on your page",
+"Видна в «Контактах» на вашей странице": "Shown under “Contacts” on your page",
+"Приложения и оплата": "Apps and payment",
+"О бизнесе": "About the business"
 };

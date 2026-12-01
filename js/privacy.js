@@ -1,6 +1,7 @@
 /* Конфиденциальность: язык как на сайте (localStorage sb_lang), переключение ссылкой. */
 "use strict";
 (() => {
+  try { const t = localStorage.getItem("sb_theme"), p = localStorage.getItem("sb_palette"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; if (p && p !== "dusk") document.documentElement.dataset.palette = p; } catch { /* как в системе */ }
   let l = "ru";
   try { l = localStorage.getItem("sb_lang") || (/^(ru|uk|be|kk)/i.test(navigator.language || "") ? "ru" : "en"); } catch { /* по умолчанию */ }
   if (location.hash === "#en" || location.hash === "#ru") l = location.hash.slice(1);

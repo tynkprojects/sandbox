@@ -233,6 +233,8 @@ window.EN = {
 "Питомцы": "Pets",
 "По акции": "Offer",
 "Поддержка": "Support",
+"Светлая тема": "Light theme",
+"Тёмная тема": "Dark theme",
 "Подойдут PNG, JPG или WebP": "PNG, JPG or WebP only",
 "Подробнее": "Details",
 "Подробно о вас": "About you in detail",

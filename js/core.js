@@ -7,6 +7,15 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": 
 const S = {meta: null};
 /* палитра (выбор на #/themes): ставим до отрисовки, чтобы не мигало */
 try { const p = localStorage.getItem("sb_palette"); if (p && p !== "dusk") document.documentElement.dataset.palette = p; } catch { /* по умолчанию — «Сумерки» */ }
+/* светлая/тёмная тема: выбор человека (кнопка в шапке) → настройка системы */
+const DARK_OS = matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => (document.documentElement.dataset.theme || (DARK_OS.matches ? "dark" : "light")) === "dark";
+function setTheme(t) {
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+  const b = document.getElementById("theme-btn"); if (b) { b.classList.toggle("dark", isDark()); b.dataset.tTitle = isDark() ? "Светлая тема" : "Тёмная тема"; b.title = T(b.dataset.tTitle); b.setAttribute("aria-label", b.title); }
+}
+try { const t = localStorage.getItem("sb_theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch { /* как в системе */ }
 
 /* язык: выбор человека (localStorage) → язык браузера; тексты — по-русски в коде, перевод в en.js */
 let LANG = (() => {
@@ -198,10 +207,13 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.addEventListener("hashchange", () => { if (NAV.skip) NAV.skip = false; else NAV.steps++; render(); window.scrollTo(0, 0); });
 document.addEventListener("DOMContentLoaded", () => {
   $("#support-btn").onclick = () => supportModal();
+  $("#theme-btn").onclick = () => { const t = isDark() ? "light" : "dark"; try { localStorage.setItem("sb_theme", t); } catch { /* только на эту загрузку */ } setTheme(t); };
+  DARK_OS.addEventListener("change", () => setTheme(document.documentElement.dataset.theme));
   if (IS_APP) { $("#reload-btn").hidden = false; $("#reload-btn").onclick = e => { e.currentTarget.classList.add("spin"); hardReload(); }; }
   checkUpdate();
   $$("#lang button").forEach(b => b.onclick = () => setLang(b.dataset.l));
   $("#yr").textContent = new Date().getFullYear();
+  setTheme(document.documentElement.dataset.theme);
   applyStatic();
   render();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

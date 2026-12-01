@@ -94,11 +94,15 @@ async function render() {
   const fn = ROUTES[name] || ROUTES.catalog;
   try { await fn(view, parts.slice(1)); }
   catch (e) {
-    if (e.status === 401) { location.hash = "#/login"; return; }
+    if (e.status === 401) { go("#/login", true); return; }
     view.innerHTML = `<div class="empty"><h3>${esc(T("Не получилось открыть страницу"))}</h3><p>${esc(e.message)}</p><a class="btn ghost" href="#/">${esc(T("В каталог"))}</a></div>`;
   }
 }
-function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+/* replace — переход без записи в историю: после входа, регистрации и для перенаправлений, чтобы «Назад» не возвращал на форму */
+function go(hash, replace) {
+  if (location.hash === hash) return render();
+  if (replace) { NAV.skip = true; location.replace(hash); } else location.hash = hash;
+}
 
 function drawMe() {
   const me = S.meta.me, box = $("#me-box");
@@ -109,7 +113,7 @@ function drawMe() {
 function supportModal(prefill) {
   const me = S.meta && S.meta.me;
   const m = document.createElement("div"); m.className = "modal";
-  m.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-labelledby="sp-h">
+  m.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-labelledby="sp-h">${closeX()}
     <h2 id="sp-h">${esc(T("Поддержка"))}</h2><p class="lead small">${esc(T(me ? "Напишите вопрос — сообщение придёт команде Песочницы, ответим на вашу почту." : "Напишите вопрос — сообщение придёт команде Песочницы, ответим по контакту ниже."))}</p>
     <form class="form" id="sp-f" style="margin-top:14px">
       <label class="field"><span>${esc(T("Ваш вопрос"))}</span><textarea class="ta" id="sp-t" required>${esc(prefill || "")}</textarea></label>
@@ -120,6 +124,7 @@ function supportModal(prefill) {
   document.body.append(m);
   const close = () => m.remove();
   $("#sp-x", m).onclick = close;
+  $(".x-close", m).onclick = close;
   m.addEventListener("click", e => { if (e.target === m) close(); });
   document.addEventListener("keydown", function k(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", k); } });
   $("#sp-t", m).focus();
@@ -132,11 +137,23 @@ function supportModal(prefill) {
   };
 }
 
+/* навигация — одна на всю платформу: «← Назад» над страницей (на предыдущую страницу сайта, иначе — на fallback)
+   и «×» в углу формы или окна (выйти из сценария на fallback, по умолчанию — в каталог) */
+const backBar = (fallback = "#/") => `<div class="backbar"><button type="button" class="back" data-back="${esc(fallback)}"><span aria-hidden="true">←</span> ${esc(T("Назад"))}</button></div>`;
+const closeX = (fallback = "#/") => `<button type="button" class="x-close" data-close="${esc(fallback)}" aria-label="${esc(T("Закрыть"))}" title="${esc(T("Закрыть"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
+const NAV = {steps: 0, skip: false};
+function goBack(fallback) { if (NAV.steps > 0) { NAV.steps -= 2; history.back(); } else go(fallback || "#/"); }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-back]"), x = e.target.closest("[data-close]");
+  if (b) { e.preventDefault(); goBack(b.dataset.back); }
+  else if (x && !x.closest(".modal")) { e.preventDefault(); go(x.dataset.close); }
+});
+
 function tabs(base, list, cur) {
   return `<nav class="tabs">${list.map(([k, n, badge]) => `<a href="#/${base}/${k}" class="${k === cur ? "on" : ""}">${esc(n)}${badge ? `<span class="n">${badge}</span>` : ""}</a>`).join("")}</nav>`;
 }
 
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { if (NAV.skip) NAV.skip = false; else NAV.steps++; render(); window.scrollTo(0, 0); });
 document.addEventListener("DOMContentLoaded", () => {
   $("#support-btn").onclick = () => supportModal();
   $$("#lang button").forEach(b => b.onclick = () => setLang(b.dataset.l));

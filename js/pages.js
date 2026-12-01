@@ -67,7 +67,7 @@ ROUTES.b = async (view, [slug]) => {
     b.phone && `<div class="field"><span>${esc(T("Телефон"))}</span><span class="tel">${esc(b.phone)}</span></div>`,
     b.email && `<div class="field"><span>${esc(T("Почта"))}</span><span class="tel">${esc(b.email)}</span></div>`].filter(Boolean).join("");
   const preview = {pending: "Карточка на проверке — её видите только вы", blocked: "Карточка заблокирована — её видите только вы", paused: "Карточка на паузе — её видите только вы"}[b.preview];
-  view.innerHTML = `${preview ? `<p class="note preview">${esc(T(preview))}</p>` : ""}
+  view.innerHTML = `${backBar()}${preview ? `<p class="note preview">${esc(T(preview))}</p>` : ""}
     <article class="bpage" style="--c:${esc(b.color)}"><div class="cover"></div><div class="inner">
       ${logoHtml(b, "lg")}
       <h1>${esc(b.name)}</h1>
@@ -116,8 +116,8 @@ ROUTES.b = async (view, [slug]) => {
 };
 
 ROUTES.login = async view => {
-  if (S.meta.me) return go(S.meta.me.role === "owner" ? "#/admin" : "#/cabinet");
-  view.innerHTML = `<section class="panel auth"><h1>${esc(T("Вход в кабинет"))}</h1><p class="lead small">${esc(T("Для бизнесов сообщества и команды Песочницы."))}</p>
+  if (S.meta.me) return go(S.meta.me.role === "owner" ? "#/admin" : "#/cabinet", true);
+  view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Вход в кабинет"))}</h1><p class="lead small">${esc(T("Для бизнесов сообщества и команды Песочницы."))}</p>
     <form class="form" id="lf" style="margin-top:16px">
       <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" autocomplete="username" required></label>
       <label class="field"><span>${esc(T("Пароль"))}</span><input class="inp" name="password" type="password" autocomplete="current-password" required></label>
@@ -129,15 +129,15 @@ ROUTES.login = async view => {
     e.preventDefault();
     const f = new FormData(e.target);
     await busy($("#lf button"), async () => {
-      try { const r = await api("/api/auth/login", {email: f.get("email"), password: f.get("password")}); go(r.role === "owner" ? "#/admin" : "#/cabinet"); }
+      try { const r = await api("/api/auth/login", {email: f.get("email"), password: f.get("password")}); go(r.role === "owner" ? "#/admin" : "#/cabinet", true); }
       catch (x) { say($("#lm"), x.message); }
     });
   };
 };
 
 ROUTES.join = async (view, [code]) => {
-  if (S.meta.me) return go("#/cabinet");
-  view.innerHTML = `<section class="panel auth"><h1>${esc(T("Разместить бизнес"))}</h1>
+  if (S.meta.me) return go("#/cabinet", true);
+  view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Разместить бизнес"))}</h1>
     <p class="lead small">${esc(T("Заведите кабинет: оформите карточку, добавьте акции и принимайте заявки на запись."))}${S.meta.moderation ? " " + esc(T("Карточка появится в каталоге после короткой проверки.")) : ""}</p>
     ${code ? `<p class="note small" style="margin-top:12px">${esc(T("Вы регистрируетесь по приглашению."))}</p>` : ""}
     <form class="form" id="jf" style="margin-top:16px">
@@ -155,7 +155,7 @@ ROUTES.join = async (view, [code]) => {
     await busy($("#jf button"), async () => {
       try {
         await api("/api/auth/register", {business: f.get("business"), name: f.get("name"), email: f.get("email"), password: f.get("password"), ref: code || ""});
-        go("#/cabinet/card");
+        go("#/cabinet/card", true);
       } catch (x) { say($("#jm"), x.message); }
     });
   };
@@ -165,7 +165,7 @@ ROUTES.reset = async (view, [token]) => {
   let info;
   try { info = await api(`/api/auth/reset/${encodeURIComponent(token || "")}`); }
   catch (x) { view.innerHTML = `<div class="empty"><h3>${esc(T("Ссылка не работает"))}</h3><p>${esc(x.message)}</p><a class="btn ghost" href="#/login">${esc(T("Ко входу"))}</a></div>`; return; }
-  view.innerHTML = `<section class="panel auth"><h1>${esc(T("Новый пароль"))}</h1><p class="lead small">${esc(T("{name}, задайте пароль для входа с почтой {email}.", {name: info.name, email: info.email}))}</p>
+  view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Новый пароль"))}</h1><p class="lead small">${esc(T("{name}, задайте пароль для входа с почтой {email}.", {name: info.name, email: info.email}))}</p>
     <form class="form" id="rf" style="margin-top:16px">
       <input type="email" autocomplete="username" value="${esc(info.email)}" hidden>
       <label class="field"><span>${esc(T("Пароль"))}</span><input class="inp" name="password" type="password" autocomplete="new-password" minlength="8" required><small>${esc(T("Не короче 8 символов"))}</small></label>
@@ -173,7 +173,7 @@ ROUTES.reset = async (view, [token]) => {
   $("#rf").onsubmit = async e => {
     e.preventDefault();
     await busy($("#rf button"), async () => {
-      try { await api("/api/auth/reset", {token, password: new FormData(e.target).get("password")}); go("#/login"); toast(T("Пароль сохранён")); }
+      try { await api("/api/auth/reset", {token, password: new FormData(e.target).get("password")}); go("#/login", true); toast(T("Пароль сохранён")); }
       catch (x) { say($("#rm"), x.message); }
     });
   };

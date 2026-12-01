@@ -140,6 +140,7 @@ window.EN = {
 "Моя страница": "My page",
 "На проверке": "Under review",
 "На телефоне клиента будет кнопка «Позвонить»": "Customers will see a “Call” button on their phone",
+"Назад": "Back",
 "Название": "Name",
 "Название бизнеса или приложения": "Business or app name",
 "Название — хотя бы 2 символа": "Name must be at least 2 characters",

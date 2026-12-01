@@ -5,11 +5,11 @@ const bizPill = s => `<span class="pill ${BIZ_ST[s][0]}">${esc(T(BIZ_ST[s][1]))}
 
 ROUTES.admin = async (view, [tab]) => {
   const me = S.meta.me;
-  if (!me) return go("#/login");
-  if (me.role !== "owner") return go("#/cabinet");
+  if (!me) return go("#/login", true);
+  if (me.role !== "owner") return go("#/cabinet", true);
   tab = tab || "overview";
   const ov = await api("/api/admin/overview");
-  view.innerHTML = `<section class="hero"><div><h1>${esc(T("Админка Песочницы"))}</h1><p class="lead">${esc(T("Все участники, акции и обращения"))} · ${esc(me.email)}</p></div>
+  view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(T("Админка Песочницы"))}</h1><p class="lead">${esc(T("Все участники, акции и обращения"))} · ${esc(me.email)}</p></div>
       <button class="btn ghost sm" id="out">${esc(T("Выйти"))}</button></section>
     ${tabs("admin", [["overview", T("Обзор")], ["businesses", T("Бизнесы"), ov.businesses.pending], ["offers", T("Акции")], ["bookings", T("Заявки")],
       ["referrals", T("Приглашения")], ["support", T("Обращения"), ov.support_open], ["settings", T("Настройки")]], tab)}

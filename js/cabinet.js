@@ -5,15 +5,15 @@ const BK_STATUS = [["new", "Новая"], ["confirmed", "Подтвержден�
 
 ROUTES.cabinet = async (view, [tab]) => {
   const me = S.meta.me;
-  if (!me) return go("#/login");
-  if (me.role === "owner") return go("#/admin");
+  if (!me) return go("#/login", true);
+  if (me.role === "owner") return go("#/admin", true);
   const d = await api("/api/cabinet"), b = d.business;
   tab = tab || "card";
   const fresh = d.bookings.filter(x => x.status === "new").length;
   const status = b.status === "pending" ? `<p class="note">${esc(T("Карточка на проверке у команды Песочницы. Пока заполните её — после одобрения она появится в каталоге."))}</p>`
     : b.status === "blocked" ? `<p class="note bad">${esc(T("Карточка заблокирована. Напишите в поддержку, чтобы разобраться."))}</p>`
     : b.paused ? `<p class="note">${esc(T("Карточка на паузе и скрыта из каталога. Включить её можно во вкладке «Карточка»."))}</p>` : "";
-  view.innerHTML = `<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(me.email)}</p></div>
+  view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(me.email)}</p></div>
       <a class="btn ghost" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a></section>
     ${status ? `<div style="margin-bottom:16px">${status}</div>` : ""}
     ${tabs("cabinet", [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["invite", T("Приглашения")], ["account", T("Аккаунт")]], tab)}
@@ -72,7 +72,7 @@ function cabCard(el, d) {
 }
 
 function offerForm(o = {}) {
-  return `<form class="form panel" data-id="${o.id || ""}">
+  return `<form class="form panel" data-id="${o.id || ""}"><button type="button" class="x-close" data-cancel aria-label="${esc(T("Закрыть"))}" title="${esc(T("Закрыть"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <h3>${esc(T(o.id ? "Изменить акцию" : "Новая акция"))}</h3>
     <div class="grid2"><label class="field"><span>${esc(T("Заголовок"))}</span><input class="inp" name="title" value="${esc(o.title)}" maxlength="80" required placeholder="${esc(T("Например: Первое занятие бесплатно"))}"></label>
       <label class="field"><span>${esc(T("Цена или скидка"))}</span><input class="inp" name="price" value="${esc(o.price)}" maxlength="40" placeholder="${esc(T("−20%, 15 €, 2 по цене 1"))}"></label></div>
@@ -95,7 +95,7 @@ function cabOffers(el, d) {
     $("#of").innerHTML = offerForm(o);
     const f = $("#of form");
     f.scrollIntoView({behavior: "smooth", block: "center"}); f.title.focus({preventScroll: true});
-    $("[data-cancel]", f).onclick = () => { $("#of").innerHTML = ""; };
+    $$("[data-cancel]", f).forEach(b => b.onclick = () => { $("#of").innerHTML = ""; });
     f.onsubmit = async e => {
       e.preventDefault();
       const fd = new FormData(f), body = {title: fd.get("title"), price: fd.get("price"), text: fd.get("text"), until: fd.get("until"), active: fd.has("active")};

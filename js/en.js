@@ -487,5 +487,8 @@ window.EN = {
 "Кнопка «Сайт» на вашей странице": "A “Website” button on your page",
 "Видна в «Контактах» на вашей странице": "Shown under “Contacts” on your page",
 "Приложения и оплата": "Apps and payment",
-"О бизнесе": "About the business"
+"О бизнесе": "About the business",
+"Так акция выглядит в ленте «Акции»": "This is how the offer looks in the “Offers” feed",
+"Заголовок акции": "Offer title",
+"Выключена — покупатели её не увидят": "Turned off — customers won't see it"
 };

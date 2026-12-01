@@ -117,10 +117,19 @@ function cabOffers(el, d) {
     <div class="list">${d.offers.map(rowHtml).join("")
       || `<div class="empty"><h3>${esc(T("Акций пока нет"))}</h3><p>${esc(T("Добавьте первое предложение — оно появится на вашей странице и в ленте."))}</p></div>`}</div>`;
   const open = o => {
-    $("#of").innerHTML = offerForm(o);
+    $("#of").innerHTML = `<div class="of-wrap">${offerForm(o)}<aside class="of-prev"><p class="muted small">${esc(T("Так акция выглядит в ленте «Акции»"))}</p><div id="ofp"></div></aside></div>`;
     const f = $("#of form");
+    // живой предпросмотр: та же карточка, что видят покупатели, с данными бизнеса
+    const b = d.business, prev = () => {
+      const fd = new FormData(f);
+      $("#ofp").innerHTML = offerCard({title: fd.get("title") || T("Заголовок акции"), price: fd.get("price"), text: fd.get("text"), until: fd.get("until"),
+        slug: b.slug, logo: b.logo, color: b.color, biz: b.name, city: b.city, places: b.places, online: b.online})
+        + (fd.has("active") ? "" : `<p class="muted small" style="margin:8px 0 0">${esc(T("Выключена — покупатели её не увидят"))}</p>`);
+      $$("#ofp a").forEach(x => x.onclick = e => e.preventDefault());
+    };
+    f.addEventListener("input", prev); f.addEventListener("change", prev); prev();
     f.scrollIntoView({behavior: "smooth", block: "center"}); f.title.focus({preventScroll: true});
-    $$("[data-cancel]", f).forEach(b => b.onclick = () => { $("#of").innerHTML = ""; });
+    $$("[data-cancel]", f).forEach(x => x.onclick = () => { $("#of").innerHTML = ""; });
     f.onsubmit = async e => {
       e.preventDefault();
       const fd = new FormData(f), body = {title: fd.get("title"), price: fd.get("price"), text: fd.get("text"), until: fd.get("until"), active: fd.has("active")};

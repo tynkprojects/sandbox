@@ -6,7 +6,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
 const S = {meta: null};
 /* палитра (выбор на #/themes): ставим до отрисовки, чтобы не мигало */
-try { const p = localStorage.getItem("sb_palette"); if (p) document.documentElement.dataset.palette = p; } catch { /* по умолчанию */ }
+try { const p = localStorage.getItem("sb_palette"); if (p && p !== "dusk") document.documentElement.dataset.palette = p; } catch { /* по умолчанию — «Сумерки» */ }
 
 /* язык: выбор человека (localStorage) → язык браузера; тексты — по-русски в коде, перевод в en.js */
 let LANG = (() => {

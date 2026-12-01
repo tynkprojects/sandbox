@@ -1,6 +1,6 @@
 /* Песочница: работа как приложение на телефоне. Сначала сеть (чтобы сразу видеть обновления), без сети — сохранённая копия. Данные API не кэшируем. */
-const CACHE = "sandbox-v11";
-const SHELL = ["./", "index.html", "css/app.css?v=11", "js/en.js?v=11", "js/core.js?v=11", "js/pages.js?v=11", "js/cabinet.js?v=11", "js/admin.js?v=11", "icons/favicon.svg", "icons/icon-192.png"];
+const CACHE = "sandbox-v12";
+const SHELL = ["./", "index.html", "css/app.css?v=12", "js/en.js?v=12", "js/core.js?v=12", "js/pages.js?v=12", "js/cabinet.js?v=12", "js/admin.js?v=12", "icons/favicon.svg", "icons/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

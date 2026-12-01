@@ -1,17 +1,48 @@
 /* Песочница: тёплый песочный фон, глубокий зелёный акцент, светлая и тёмная темы. */
 :root{
   color-scheme:light;
-  --bg:#F6F1E7; --card:#FFFFFF; --card-2:#EFE7D8; --line:#E2D6C1; --ink:#211C15; --muted:#77695A; --faint:#A89A86;
-  --accent:#0F6E64; --accent-ink:#FFFFFF; --accent-soft:#0F6E641F; --star:#F2A10C; --sand:#E2A93B; --sand-soft:#E2A93B2E; --sand-ink:#2A1E07;
-  --bad:#C2462B; --bad-soft:#C2462B1F; --ok:#2F7D4F; --ok-soft:#2F7D4F1F;
+  --bg:#F5F6FB;
+  --card:#FFFFFF;
+  --card-2:#ECEEF8;
+  --line:#DDE1F0;
+  --ink:#1C1E33;
+  --muted:#60657F;
+  --faint:#9AA0B8;
+  --accent:#4B4FC9;
+  --accent-ink:#FFFFFF;
+  --accent-soft:#4B4FC91F;
+  --star:#F2A10C;
+  --sand:#86BBEA;
+  --sand-soft:#86BBEA2E;
+  --sand-ink:#0F2440;
+  --bad:#C2462B;
+  --bad-soft:#C2462B1F;
+  --ok:#2F7D4F;
+  --ok-soft:#2F7D4F1F;
   --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --shadow:0 1px 2px #2B20150D,0 4px 16px #2B20150A; --r:14px;
+  --shadow:0 1px 2px #2B20150D,0 4px 16px #2B20150A;
+  --r:14px;
 }
 @media (prefers-color-scheme:dark){:root{
   color-scheme:dark;
-  --bg:#161411; --card:#201D19; --card-2:#2A2621; --line:#38322B; --ink:#F2ECE2; --muted:#A99C8B; --faint:#7A6F62;
-  --accent:#3FB3A4; --accent-ink:#0E1513; --accent-soft:#3FB3A426; --sand:#E9B95A; --sand-soft:#E9B95A26; --sand-ink:#2A1E07;
-  --bad:#E5775D; --bad-soft:#E5775D26; --ok:#5DBE85; --ok-soft:#5DBE8526; --shadow:none;
+  --bg:#12131F;
+  --card:#1B1D2C;
+  --card-2:#24263A;
+  --line:#313450;
+  --ink:#ECEDF7;
+  --muted:#A3A7C2;
+  --faint:#6E7290;
+  --accent:#8D91F5;
+  --accent-ink:#11122A;
+  --accent-soft:#8D91F51F;
+  --sand:#8CC4F2;
+  --sand-soft:#8CC4F22E;
+  --sand-ink:#0E1A2B;
+  --bad:#E5775D;
+  --bad-soft:#E5775D26;
+  --ok:#5DBE85;
+  --ok-soft:#5DBE8526;
+  --shadow:none;
 }}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -221,7 +252,9 @@ body{overflow-x:clip}
   .bpage .inner{padding:0 16px 18px}
   .btn{white-space:normal}
 }
-/* палитры на выбор (страница #/themes): светлая и тёмная версия каждой */
+/* палитры на выбор (страница #/themes): светлая и тёмная версия каждой; основная — «Сумерки» (в :root) */
+:root[data-palette="sand"]{--bg:#F6F1E7;--card:#FFFFFF;--card-2:#EFE7D8;--line:#E2D6C1;--ink:#211C15;--muted:#77695A;--faint:#A89A86;--accent:#0F6E64;--accent-ink:#FFFFFF;--accent-soft:#0F6E641F;--sand:#E2A93B;--sand-soft:#E2A93B2E;--sand-ink:#2A1E07}
+@media (prefers-color-scheme:dark){:root[data-palette="sand"]{--bg:#161411;--card:#201D19;--card-2:#2A2621;--line:#38322B;--ink:#F2ECE2;--muted:#A99C8B;--faint:#7A6F62;--accent:#3FB3A4;--accent-ink:#0E1513;--accent-soft:#3FB3A426;--sand:#E9B95A;--sand-soft:#E9B95A26;--sand-ink:#2A1E07}}
 :root[data-palette="dusk"]{--bg:#F5F6FB;--card:#FFFFFF;--card-2:#ECEEF8;--line:#DDE1F0;--ink:#1C1E33;--muted:#60657F;--faint:#9AA0B8;--accent:#4B4FC9;--accent-ink:#FFFFFF;--accent-soft:#4B4FC91F;--sand:#86BBEA;--sand-soft:#86BBEA2E;--sand-ink:#0F2440}
 :root[data-palette="ocean"]{--bg:#F3F7FA;--card:#FFFFFF;--card-2:#E7EFF5;--line:#D6E1EA;--ink:#14222E;--muted:#566878;--faint:#93A4B3;--accent:#1F6FB2;--accent-ink:#FFFFFF;--accent-soft:#1F6FB21F;--sand:#7CCFD3;--sand-soft:#7CCFD32E;--sand-ink:#0B2A2E}
 :root[data-palette="amethyst"]{--bg:#F6F4FA;--card:#FFFFFF;--card-2:#EEEAF6;--line:#E0DAEE;--ink:#221B33;--muted:#675F80;--faint:#A49CBC;--accent:#5E3FA6;--accent-ink:#FFFFFF;--accent-soft:#5E3FA61F;--sand:#A7BEF2;--sand-soft:#A7BEF22E;--sand-ink:#17203A}
@@ -237,9 +270,9 @@ body{overflow-x:clip}
 .theme .sw i{flex:1}
 .theme b{font-size:1.05rem}
 .theme small{color:var(--muted)}
-/* значок в шапке — цвета палитры (у песочной — как значок приложения) */
-.lg-bg{fill:#0F6E64} .lg-sun{fill:#F4C460} .lg-far{fill:#F0CD82} .lg-near{fill:#E2A93B}
-:root[data-palette] .lg-bg{fill:var(--accent)}
-:root[data-palette] .lg-sun{fill:color-mix(in srgb,var(--sand) 55%,#fff)}
-:root[data-palette] .lg-far{fill:color-mix(in srgb,var(--sand) 70%,#fff)}
-:root[data-palette] .lg-near{fill:var(--sand)}
+/* значок в шапке — цвета палитры */
+:root[data-palette="sand"] .lg-bg{fill:#0F6E64} :root[data-palette="sand"] .lg-sun{fill:#F4C460} :root[data-palette="sand"] .lg-far{fill:#F0CD82} :root[data-palette="sand"] .lg-near{fill:#E2A93B}
+.lg-bg{fill:var(--accent)}
+.lg-sun{fill:color-mix(in srgb,var(--sand) 55%,#fff)}
+.lg-far{fill:color-mix(in srgb,var(--sand) 70%,#fff)}
+.lg-near{fill:var(--sand)}

@@ -84,14 +84,14 @@ main{padding-block:26px 60px}
 
 /* фильтры каталога */
 .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.filters .inp{flex:1 1 240px}
+.filters .inp{flex:1 1 240px;min-width:0}
 .filters .sel{flex:0 1 200px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px;scrollbar-width:thin}
 .chip{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 .86rem var(--font);cursor:pointer;white-space:nowrap}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 /* карточки бизнесов */
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:14px}
 .bcard{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);
   text-decoration:none;color:var(--ink);box-shadow:var(--shadow);transition:transform .12s,border-color .12s;min-width:0}
 .bcard:hover{transform:translateY(-2px);border-color:var(--faint)}
@@ -105,7 +105,7 @@ main{padding-block:26px 60px}
 .bfoot{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
 
 /* акции */
-.offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px}
 .offer{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);
   box-shadow:var(--shadow);border-top:4px solid var(--c,var(--accent));min-width:0}
 .offer h3{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -141,7 +141,7 @@ main{padding-block:26px 60px}
 .item.stack{flex-direction:column}
 .item.stack>div:first-child{flex:none;width:100%}
 .item.stack .row{flex-wrap:wrap}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:12px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:12px;margin-bottom:16px}
 .kpi{padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .kpi small{display:block;color:var(--muted);font-size:.8rem}
 .kpi b{font-size:1.6rem;font-variant-numeric:tabular-nums}
@@ -210,3 +210,14 @@ main{padding-block:26px 60px}
 .star-in button.on{color:var(--star)}
 .rv-form{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 @media (max-width:520px){.rv-sum{grid-template-columns:1fr}}
+/* узкие экраны и крупный шрифт в Safari: ничего не шире экрана */
+body{overflow-x:clip}
+.top .wrap>*{min-width:0}
+@media (max-width:400px){
+  .brand>span{display:none}
+  .right{gap:4px}
+  .seg.lang button{padding:5px 6px}
+  .panel{padding:16px}
+  .bpage .inner{padding:0 16px 18px}
+  .btn{white-space:normal}
+}

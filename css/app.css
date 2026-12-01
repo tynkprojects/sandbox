@@ -333,3 +333,45 @@ body{overflow-x:clip}
 .ok-note{margin-top:14px;padding:14px;border-radius:12px;background:var(--ok-soft);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent)}
 .ok-note .copy{display:flex;gap:8px}.ok-note .copy .inp{min-width:0;flex:1}
 .code-inp{font-size:1.4rem;letter-spacing:.3em;font-variant-numeric:tabular-nums;max-width:220px}
+/* Админка: компактно — больше данных на экране, меньше отступов */
+[data-area=admin] .hero{margin-bottom:10px;align-items:center}
+[data-area=admin] .hero h1{font-size:1.35rem}
+[data-area=admin] .hero .lead{font-size:.85rem;margin-top:2px}
+[data-area=admin] .backbar{margin-bottom:4px}
+[data-area=admin] .tabs{margin-bottom:12px}
+[data-area=admin] .tabs a{padding:7px 10px;font-size:.86rem}
+[data-area=admin] .panel{padding:14px}
+[data-area=admin] .panel h2{font-size:1.05rem}
+[data-area=admin] .panel h1{font-size:1.3rem}
+[data-area=admin] .list{gap:6px}
+[data-area=admin] .item{padding:9px 12px;gap:8px;border-radius:10px;font-size:.9rem}
+[data-area=admin] .item p{margin-top:2px;font-size:.84rem}
+[data-area=admin] .item .logo{width:34px;height:34px;border-radius:9px;font-size:.95rem}
+[data-area=admin] .item .bhead{gap:10px}
+[data-area=admin] .btn{padding:7px 12px;font-size:.86rem;border-radius:9px}
+[data-area=admin] .btn.sm{padding:4px 9px;font-size:.8rem;border-radius:8px}
+[data-area=admin] .form{gap:10px}
+[data-area=admin] .inp,[data-area=admin] .sel,[data-area=admin] .ta{padding-block:8px;font-size:.9rem}
+[data-area=admin] .note{padding:8px 12px;font-size:.86rem}
+[data-area=admin] .log li{padding:5px 0;font-size:.84rem}
+[data-area=admin] .kpis{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+[data-area=admin] .kpi{display:inline-flex;align-items:baseline;gap:7px;padding:6px 11px;border-radius:9px;text-decoration:none;color:var(--ink)}
+[data-area=admin] .kpi b{font-size:1.05rem}
+[data-area=admin] .kpi small{display:inline;font-size:.8rem}
+[data-area=admin] .kpi:hover{border-color:var(--accent)}
+[data-area=admin] .kpi.zero{opacity:.55}
+[data-area=admin] .kpi.hot{border-color:var(--accent);background:var(--accent-soft)}
+[data-area=admin] .kpi.hot b{color:var(--accent)}
+[data-area=admin] .item.stack{flex-direction:row}
+[data-area=admin] .item.stack>div:first-child{flex:1 1 340px;width:auto}
+[data-area=admin] .item.stack .row{gap:6px;align-self:center}
+[data-area=admin] .plan-sel{margin:2px 0}
+[data-area=admin] .adm-biz{display:grid;gap:2px;min-width:0}
+[data-area=admin] .sel.sm{padding:2px 26px 2px 8px;font-size:.8rem;background-position:right 7px center;background-size:12px;border-radius:7px;width:auto}
+[data-area=admin] .adm-biz b{display:inline}
+@media (max-width:640px){
+  [data-area=admin] .kpis{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  [data-area=admin] .kpi{padding:5px 8px;gap:6px;min-width:0}
+  [data-area=admin] .kpi small{font-size:.72rem;line-height:1.2}
+  [data-area=admin] .hero .lead{display:none}
+}

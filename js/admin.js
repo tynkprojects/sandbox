@@ -28,11 +28,11 @@ function logText(a) {
 }
 
 function admOverview(el, ov) {
-  const k = (n, label) => `<div class="kpi"><small>${esc(T(label))}</small><b>${n}</b></div>`;
-  const p = ov.applications_new;
-  el.innerHTML = `<div class="kpis">${k(ov.businesses.active, "Бизнесов в каталоге")}${k(p, "Новых запросов на размещение")}${k(ov.new_week, "Новых за 7 дней")}
-      ${k(ov.offers_live, "Активных акций")}${k(ov.bookings_week, "Заявок за 7 дней")}${k(ov.invited, "Пришли по приглашению")}${k(ov.support_open, "Открытых обращений")}${k(ov.reviews_week, "Отзывов за 7 дней")}${k(ov.customers, "Покупателей с профилем")}</div>
-    ${p ? `<p class="note" style="margin-bottom:16px">${esc(T("Новых запросов на размещение: {n}", {n: p}))} — <a href="#/admin/applications">${esc(T("открыть"))}</a>.</p>` : ""}
+  // плотная строка цифр: число + подпись, нажатие ведёт в раздел; нули приглушены, новые запросы подсвечены
+  const k = (n, label, tab, hot) => `<a class="kpi${n ? "" : " zero"}${hot && n ? " hot" : ""}" href="#/admin/${tab}"><b>${n}</b><small>${esc(T(label))}</small></a>`;
+  el.innerHTML = `<div class="kpis">${k(ov.applications_new, "Новых запросов на размещение", "applications", true)}${k(ov.businesses.active, "Бизнесов в каталоге", "businesses")}${k(ov.new_week, "Новых за 7 дней", "businesses")}
+      ${k(ov.offers_live, "Активных акций", "offers")}${k(ov.bookings_week, "Заявок за 7 дней", "bookings")}${k(ov.reviews_week, "Отзывов за 7 дней", "reviews")}${k(ov.customers, "Покупателей с профилем", "reviews")}
+      ${k(ov.invited, "Пришли по приглашению", "referrals")}${k(ov.support_open, "Открытых обращений", "support", true)}</div>
     <section class="panel"><h2>${esc(T("Последние события"))}</h2>
       <ul class="log" style="margin-top:8px">${ov.log.map(l => `<li><time>${esc(fmtDate(l.at))}</time><span>${esc(logText(l.action))}${l.name ? ` <span class="muted">· ${esc(l.name)}</span>` : ""}</span></li>`).join("")
         || `<li class="muted">${esc(T("Пока событий нет"))}</li>`}</ul></section>`;
@@ -44,11 +44,13 @@ async function admBusinesses(el) {
   const draw = () => {
     const items = d.items.filter(b => filter === "all" || b.status === filter);
     $("#bl").innerHTML = items.map(b => `<div class="item stack" data-id="${b.id}">
-      <div><div class="bhead">${logoHtml(b)}<div><b>${esc(b.name)}</b> ${bizPill(b.status)}${b.paused ? ` <span class="pill">${esc(T("на паузе"))}</span>` : ""}${b.featured ? ` <span class="pill warn">★</span>` : ""}
-        <span class="muted small" style="display:block">${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</span></div></div>
-        <p class="muted small">${esc(b.person)} · ${esc(b.login)} · ${esc(T("с {d}", {d: fmtDate(b.created)}))}${b.last_login ? " · " + esc(T("вход {d}", {d: fmtDate(b.last_login)})) : ""}</p>
-        <label class="small plan-sel">${esc(T("Тариф"))} <select class="sel sm" data-plan>${S.meta.plans.map(p => `<option value="${p.key}" ${p.key === b.plan ? "selected" : ""}>${esc(planLabel(p))}</option>`).join("")}</select></label>
-        <p class="small">${esc(T("Акций: {o} · заявок: {b} · пригласил: {i}", {o: b.offers, b: b.bookings, i: b.invited}))}${b.ref_name ? " · " + esc(T("пришёл от «{n}»", {n: b.ref_name})) : ""}</p></div>
+      <div><div class="bhead">${logoHtml(b)}<div class="adm-biz">
+        <div><b>${esc(b.name)}</b> ${bizPill(b.status)}${b.paused ? ` <span class="pill">${esc(T("на паузе"))}</span>` : ""}${b.featured ? ` <span class="pill warn">★</span>` : ""}
+          <span class="muted small">· ${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</span></div>
+        <div class="muted small">${esc(b.person)} · ${esc(b.login)} · ${esc(T("с {d}", {d: fmtDate(b.created)}))}${b.last_login ? " · " + esc(T("вход {d}", {d: fmtDate(b.last_login)})) : ""}</div>
+        <div class="small"><label class="plan-sel">${esc(T("Тариф"))} <select class="sel sm" data-plan>${S.meta.plans.map(p => `<option value="${p.key}" ${p.key === b.plan ? "selected" : ""}>${esc(planLabel(p))}</option>`).join("")}</select></label>
+          · ${esc(T("Акций: {o} · заявок: {b} · пригласил: {i}", {o: b.offers, b: b.bookings, i: b.invited}))}${b.ref_name ? " · " + esc(T("пришёл от «{n}»", {n: b.ref_name})) : ""}</div>
+      </div></div></div>
       <div class="row">
         <a class="btn ghost sm" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Страница"))}</a>
         ${b.status !== "active" ? `<button class="btn sm" data-st="active">${esc(T(b.status === "pending" ? "Одобрить" : "Разблокировать"))}</button>` : ""}

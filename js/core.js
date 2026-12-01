@@ -123,6 +123,7 @@ async function render() {
   const name = parts[0] || "catalog";
   $$("#nav a").forEach(a => a.classList.toggle("on", a.dataset.r === name));
   const view = $("#view");
+  view.dataset.area = name;  // для своих стилей раздела (Админка — компактная)
   try {
     S.meta = await api("/api/meta");
   } catch (e) {

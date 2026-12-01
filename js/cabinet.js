@@ -18,9 +18,9 @@ ROUTES.cabinet = async (view, [tab]) => {
   view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(me.email)}${plan ? ` · <span class="pill acc">${esc(T("Тариф «{p}»", {p: T(plan.name)}))}</span>` : ""}</p></div>
       <a class="btn ghost" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a></section>
     ${status ? `<div style="margin-bottom:16px">${status}</div>` : ""}
-    ${tabs("cabinet", [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["invite", T("Приглашения")], ["account", T("Аккаунт")]], tab)}
+    ${tabs("cabinet", [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["invite", T("Приглашения")], ["account", T("Аккаунт")]], tab)}
     <div id="tab"></div>`;
-  const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, invite: cabInvite, account: cabAccount}[tab] || cabCard;
+  const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, stats: cabStats, invite: cabInvite, account: cabAccount}[tab] || cabCard;
   fn($("#tab"), d);
 };
 
@@ -123,16 +123,26 @@ function cabOffers(el, d) {
     <div class="list">${d.offers.map(rowHtml).join("")
       || `<div class="empty"><h3>${esc(T("Акций пока нет"))}</h3><p>${esc(T("Добавьте первое предложение — оно появится на вашей странице и в ленте."))}</p></div>`}</div>`;
   const open = o => {
-    $("#of").innerHTML = `<div class="of-wrap">${offerForm(o)}<aside class="of-prev"><p class="muted small">${esc(T("Так акция выглядит в ленте «Акции»"))}</p><div id="ofp"></div></aside></div>`;
+    $("#of").innerHTML = `<div class="of-wrap">${offerForm(o)}<aside class="of-prev">
+      <div class="seg" id="pv">${[["feed", "Лента «Акции»"], ["catalog", "Каталог"], ["page", "Ваша страница"]].map(([k, n], i) => `<button type="button" data-v="${k}" class="${i ? "" : "on"}">${esc(T(n))}</button>`).join("")}</div>
+      <p class="muted small" id="pvh"></p><div id="ofp"></div></aside></div>`;
     const f = $("#of form");
-    // живой предпросмотр: та же карточка, что видят покупатели, с данными бизнеса
-    const b = d.business, prev = () => {
-      const fd = new FormData(f);
-      $("#ofp").innerHTML = offerCard({title: fd.get("title") || T("Заголовок акции"), price: fd.get("price"), text: fd.get("text"), until: fd.get("until"),
-        slug: b.slug, logo: b.logo, color: b.color, biz: b.name, city: b.city, places: b.places, online: b.online})
-        + (fd.has("active") ? "" : `<p class="muted small" style="margin:8px 0 0">${esc(T("Выключена — покупатели её не увидят"))}</p>`);
+    // живой предпросмотр теми же функциями, что рисуют страницы для покупателей: лента акций, карточка в каталоге, ваша страница
+    const b = d.business; let pv = "feed";
+    const others = d.offers.filter(x => (!o || x.id !== o.id) && x.active && !x.hidden && !x.expired).length;
+    const prev = () => {
+      const fd = new FormData(f), on = fd.has("active"), expired = fd.get("until") && fd.get("until") < new Date().toISOString().slice(0, 10);
+      const offer = {title: fd.get("title") || T("Заголовок акции"), price: fd.get("price"), text: fd.get("text"), until: fd.get("until"),
+        slug: b.slug, logo: b.logo, color: b.color, biz: b.name, city: b.city, places: b.places, online: b.online};
+      const hint = {feed: "Так акция выглядит в ленте «Акции» — там все акции всех бизнесов.", catalog: "В каталоге — карточка вашего бизнеса; акции видны как счётчик, сами — по нажатию.",
+        page: "Так акция выглядит в блоке «Акции» на вашей странице."}[pv];
+      $("#pvh").textContent = T(hint);
+      $("#ofp").innerHTML = (pv === "catalog" ? `<div class="cards one">${bizCard({...b, offers: others + (on && !expired ? 1 : 0), rating: {avg: d.rating.avg, count: d.rating.count}})}</div>`
+        : pv === "page" ? `<div class="offers one">${offerCard(offer, false)}</div>` : `<div class="offers one">${offerCard(offer)}</div>`)
+        + (on ? expired ? `<p class="muted small" style="margin:8px 0 0">${esc(T("Срок закончился — покупатели её не увидят"))}</p>` : "" : `<p class="muted small" style="margin:8px 0 0">${esc(T("Выключена — покупатели её не увидят"))}</p>`);
       $$("#ofp a").forEach(x => x.onclick = e => e.preventDefault());
     };
+    $$("#pv button").forEach(x => x.onclick = () => { pv = x.dataset.v; $$("#pv button").forEach(y => y.classList.toggle("on", y === x)); prev(); });
     f.addEventListener("input", prev); f.addEventListener("change", prev); prev();
     f.scrollIntoView({behavior: "smooth", block: "center"}); f.title.focus({preventScroll: true});
     $$("[data-cancel]", f).forEach(x => x.onclick = () => { $("#of").innerHTML = ""; });
@@ -209,4 +219,28 @@ function cabAccount(el) {
     catch (x) { say($("#pm"), x.message); }
   };
   $("#out").onclick = async () => { await api("/api/auth/logout", {}); go("#/"); };
+}
+
+/* аналитика бизнеса: период, строка цифр, график просмотров по дням, нажатия по видам */
+const STAT_KINDS = [["call", "Позвонить"], ["site", "Сайт"], ["pay", "Оплатить"], ["ios", "App Store"], ["android", "Google Play"], ["map", "Открыть на карте"], ["email", "Почта"]];
+async function cabStats(el, d, days = 30) {
+  el.innerHTML = `<div class="loading">${esc(T("Загружаем…"))}</div>`;
+  const st = await api(`/api/cabinet/stats?days=${days}`), t = st.totals;
+  const clicks = STAT_KINDS.reduce((n, [k]) => n + t[k], 0);
+  const conv = t.view ? Math.round((clicks + t.booking) / t.view * 100) : null;
+  const k = (n, label, hint) => `<div class="kpi" title="${esc(hint ? T(hint) : "")}"><b>${n}</b><small>${esc(T(label))}</small></div>`;
+  const max = Math.max(1, ...st.days.map(x => x.view));
+  const bars = st.days.map(x => `<i style="height:${Math.max(x.view ? 2 : 0, Math.round(x.view / max * 100))}%" title="${esc(fmtDay(x.day))}: ${x.view} ${esc(plural(x.view, ["просмотр", "просмотра", "просмотров"], ["view", "views"]))}"></i>`).join("");
+  const ticks = `<div class="vticks"><span>${esc(fmtDay(st.days[0].day))}</span><span>${esc(fmtDay(st.days[Math.floor(st.days.length / 2)].day))}</span><span>${esc(fmtDay(st.days.at(-1).day))}</span></div>`;
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <p class="muted" style="margin:0">${esc(T("Сколько людей открыли вашу страницу и что нажали. Свои просмотры не считаются."))}</p>
+      <div class="seg" id="per">${[7, 30, 90].map(n => `<button data-d="${n}" class="${n === days ? "on" : ""}">${esc(T("{n} дней", {n}))}</button>`).join("")}</div></div>
+    <div class="kpis stats-kpis">${k(t.view, "Просмотров страницы", "Один человек считается один раз в день")}${k(clicks, "Нажатий на контакты и ссылки")}${k(t.booking, "Заявок на запись")}
+      ${k(conv == null ? "—" : conv + "%", "Сделали действие после просмотра", "Нажатия и заявки, делённые на просмотры")}${k(t.reviews, "Новых отзывов")}${k(st.rating.avg ? fmtAvg(st.rating.avg) + " ★" : "—", "Рейтинг")}</div>
+    <section class="panel"><h3>${esc(T("Просмотры по дням"))}</h3>
+      ${t.view ? `<div class="vbars" role="img" aria-label="${esc(T("Просмотры по дням"))}">${bars}</div>${ticks}`
+        : `<p class="muted" style="margin:8px 0 0">${esc(T("Пока просмотров нет. Поделитесь ссылкой на свою страницу — данные появятся здесь."))}</p>`}</section>
+    <section class="panel" style="margin-top:12px"><h3>${esc(T("Что нажимали"))}</h3>
+      <div class="hbars">${STAT_KINDS.map(([key, label]) => `<div class="hb"><span>${esc(T(label))}</span><span class="bar-wrap"><i style="width:${clicks ? Math.round(t[key] / Math.max(...STAT_KINDS.map(([x]) => t[x])) * 100) : 0}%"></i></span><b>${t[key]}</b></div>`).join("")}</div></section>`;
+  $$("#per button").forEach(x => x.onclick = () => cabStats(el, d, +x.dataset.d));
 }

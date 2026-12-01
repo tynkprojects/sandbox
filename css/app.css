@@ -396,8 +396,29 @@ body{overflow-x:clip}
 .offer .price{flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}
 .offer .by .more{margin-left:auto;font-weight:600;color:var(--accent);white-space:nowrap}
 /* форма акции + предпросмотр карточки */
-.of-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:16px;align-items:start;margin-bottom:14px}
+.of-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,350px);gap:16px;align-items:start;margin-bottom:14px}
 .of-wrap>.form{margin:0}
 .of-prev{position:sticky;top:12px;display:grid;gap:8px}
 .of-prev .offer{pointer-events:none}
 @media (max-width:820px){.of-wrap{grid-template-columns:minmax(0,1fr)}.of-prev{position:static}}
+/* аналитика бизнеса */
+.stats-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px}
+.stats-kpis .kpi b{font-size:1.4rem}
+.chart{width:100%;height:auto;margin-top:10px;display:block}
+.chart .bar{fill:var(--accent)}
+.chart .bar:hover{fill:color-mix(in srgb,var(--accent) 75%,var(--ink))}
+.chart .tick{fill:var(--muted);font-size:11px;font-family:var(--font)}
+.hbars{display:grid;gap:8px;margin-top:10px}
+.hb{display:grid;grid-template-columns:minmax(110px,160px) 1fr 40px;gap:10px;align-items:center;font-size:.9rem}
+.hb b{text-align:right;font-variant-numeric:tabular-nums}
+.hb .bar-wrap{height:10px;border-radius:99px;background:var(--card-2);overflow:hidden}
+.hb .bar-wrap i{display:block;height:100%;border-radius:99px;background:var(--sand)}
+.vbars{display:flex;align-items:flex-end;gap:3px;height:150px;margin-top:12px;border-bottom:1px solid var(--line)}
+.vbars i{flex:1;min-width:2px;background:var(--accent);border-radius:4px 4px 0 0}
+.vbars i:hover{background:color-mix(in srgb,var(--accent) 75%,var(--ink))}
+.vticks{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.vbars{gap:2px;height:120px}}
+.of-prev .seg{width:100%}.of-prev .seg button{flex:1;padding-inline:6px}
+.of-prev .cards.one,.of-prev .offers.one{grid-template-columns:minmax(0,1fr)}
+.of-prev .bcard{pointer-events:none}
+@media (min-width:1100px){.of-prev .cards.one{max-width:262px}}  /* как колонка каталога на компьютере (4 в ряд) */

@@ -129,6 +129,17 @@ ROUTES.b = async (view, [slug]) => {
     </div>`;
   $("#to-rev").onclick = e => { e.preventDefault(); $("#reviews").scrollIntoView({behavior: "smooth"}); };
   wireReviews(b, slug);
+  // аналитика: просмотр — раз в день на человека; нажатия на контакты и ссылки — по типу ссылки
+  const vk = `sb_v_${slug}_${new Date().toISOString().slice(0, 10)}`;
+  let seen = false; try { seen = !!localStorage.getItem(vk); localStorage.setItem(vk, "1"); } catch { /* считаем без памяти */ }
+  if (!seen && !b.preview) track(slug, "view");
+  view.onclick = e => {
+    const a = e.target.closest("a[href]"); if (!a || b.preview) return;
+    const h = a.getAttribute("href");
+    const kind = h.startsWith("tel:") ? "call" : h.startsWith("mailto:") ? "email" : h.includes("google.com/maps") ? "map"
+      : h === b.pay_url ? "pay" : h === b.ios_url ? "ios" : h === b.android_url ? "android" : h === b.website ? "site" : "";
+    if (kind) track(slug, kind);
+  };
   if ($("#to-book")) $("#to-book").onclick = e => { e.preventDefault(); $("#book").scrollIntoView({behavior: "smooth"}); $("#bk [name=name]").focus({preventScroll: true}); };
   if ($("#bk")) $("#bk").onsubmit = async e => {
     e.preventDefault();

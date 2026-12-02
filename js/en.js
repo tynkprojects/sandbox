@@ -500,6 +500,7 @@ window.EN = {
 "Аналитика": "Analytics",
 "{n} дней": "{n} days",
 "Всё время": "Lifetime",
+"Кабинет приостановлен: тариф {p} не оплачен к сроку {d}": "Account suspended: plan {p} not paid by {d}",
 "Черновик": "Draft",
 "Приостановлен": "Suspended",
 "На паузе": "Paused",

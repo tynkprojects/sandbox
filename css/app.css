@@ -602,3 +602,4 @@ body.closed #nav,body.closed .foot a[href="#/join"],body.closed #backbar,body.cl
 @media (max-width:900px){.ed-phone,.ed-cap{display:none}.ed-web{width:100%}}
 .ed-mini button[data-rm]{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--line))}
 .ed-mini button[data-rm]:hover:not(:disabled){background:var(--bad);color:#fff;border-color:var(--bad)}
+.ed-time{flex:0 0 130px!important}

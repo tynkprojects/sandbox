@@ -9,6 +9,8 @@ const BLOCK_TYPES = {
   products: ["Товары", "Позиции с фото и ценой, ссылка на магазин"],
   story: ["О нас", "Текст, фото и пункты"],
   gallery: ["Галерея", "Фото, листаются пальцем"],
+  schedule: ["Программа", "Время и что происходит – для событий и расписаний"],
+  tags: ["Метки", "Короткие названия плашками: партнёры, фонды, направления"],
   visit: ["Контакты и часы работы", "Адрес, карта, телефоны, расписание"],
 };
 const ED = {lang: "en", open: null, item: null, page: null, timer: 0, saving: false, dirty: false, hasDraft: false, frame: null, origin: "", url: ""};
@@ -26,6 +28,8 @@ const NEW_BLOCK = {
   experiences: () => ({type: "experiences", id: uid("exp"), title: {en: "Services", el: "Υπηρεσίες", ru: "Услуги"}, items: []}),
   products: () => ({type: "products", id: uid("prod"), title: {en: "Products", el: "Προϊόντα", ru: "Товары"}, items: []}),
   story: () => ({type: "story", id: uid("story"), title: {en: "About us", el: "Σχετικά με εμάς", ru: "О нас"}, text: {}, images: [], bullets: []}),
+  schedule: () => ({type: "schedule", id: uid("sched"), title: {en: "Programme", el: "Πρόγραμμα", ru: "Программа"}, items: []}),
+  tags: () => ({type: "tags", id: uid("tags"), title: {en: "Partners", el: "Συνεργάτες", ru: "Партнёры"}, items: []}),
   gallery: () => ({type: "gallery", id: uid("gal"), title: {en: "Gallery", el: "Γκαλερί", ru: "Галерея"}, images: []}),
   visit: () => ({type: "visit", id: "visit", title: {en: "Visit us", el: "Επισκεφθείτε μας", ru: "Приезжайте к нам"}, address: "", map_url: "", phones: [], email: "", hours: [1, 2, 3, 4, 5, 6, 0].map(d => [d, "10:00", "19:00"])}),
 };
@@ -83,11 +87,18 @@ function imagesEditor(path, label) {
 function blockForm(b, i) {
   const p = `blocks.${i}`;
   if (b.type === "offers") return `${fText(`${p}.title`, "Заголовок блока")}<p class="note small">${esc(T("Сами акции заводятся в разделе «Акции и скидки» – здесь только место блока на сайте."))} <a href="${location.hash.replace(/\/[^/]*$/, "/offers")}">${esc(T("Открыть «Акции и скидки»"))} →</a></p>`;
-  if (b.type === "experiences") return fText(`${p}.title`, "Заголовок блока") + fText(`${p}.text`, "Подзаголовок", {multi: true, rows: 2, max: 400}) + itemsEditor(i, true);
+  if (b.type === "experiences") return fText(`${p}.title`, "Заголовок блока") + fText(`${p}.text`, "Подзаголовок", {multi: true, rows: 2, max: 400})
+    + fText(`${p}.cta`, "Текст кнопки у позиций (по умолчанию «Записаться»)", {ph: "Book", max: 30}) + itemsEditor(i, true);
   if (b.type === "products") return fText(`${p}.title`, "Заголовок блока") + fText(`${p}.promo`, "Плашка акции (необязательно)", {ph: "3+ bars – €8 each"}) + itemsEditor(i, false)
     + `<div class="grid2">${fText(`${p}.link.url`, "Ссылка на магазин", {plain: true, ph: "https://"})}${fText(`${p}.link.label`, "Текст кнопки", {ph: "Shop online"})}</div>`;
   if (b.type === "story") return fText(`${p}.title`, "Заголовок блока") + fText(`${p}.text`, "Текст", {multi: true, rows: 5, max: 2000}) + listEditor(`${p}.bullets`, "Пункты с галочками", "Добавить пункт") + imagesEditor(`${p}.images`, "Фото (первые два)");
   if (b.type === "gallery") return fText(`${p}.title`, "Заголовок блока") + imagesEditor(`${p}.images`, "Фото");
+  if (b.type === "schedule") { const arr = b.items || [];
+    return fText(`${p}.title`, "Заголовок блока") + `<div class="field ed-f"><span>${esc(T("Пункты программы"))} <em class="ed-lang">${ED.lang.toUpperCase()}</em></span><div class="ed-list">
+      ${arr.map((x, j) => `<div class="ed-li"><input class="inp ed-time" data-p="${p}.items.${j}.time" data-l value="${esc(locVal(x.time))}" maxlength="30" placeholder="${esc(locVal(x.time, "en") || "17:00–18:00")}">
+        <input class="inp" data-p="${p}.items.${j}.name" data-l value="${esc(locVal(x.name))}" maxlength="140" placeholder="${esc(locVal(x.name, "en"))}">${rowBtns(`${p}.items`, j, arr.length)}</div>`).join("")}
+      <button type="button" class="ed-add sm" data-addsched="${i}">+ ${esc(T("Добавить пункт"))}</button></div></div>`; }
+  if (b.type === "tags") return fText(`${p}.title`, "Заголовок блока") + listEditor(`${p}.items`, "Метки", "Добавить метку");
   if (b.type === "visit") return fText(`${p}.title`, "Заголовок блока") + fText(`${p}.text`, "Текст", {multi: true, rows: 2, max: 400}) + fImg(`${p}.image`, "Фото")
     + `<div class="grid2">${fText(`${p}.address`, "Адрес", {plain: true})}${fText(`${p}.map_url`, "Ссылка на Google Maps", {plain: true, ph: "https://maps.app.goo.gl/…"})}</div>
        <div class="grid2"><label class="field ed-f"><span>${esc(T("Телефоны через запятую"))}</span><input class="inp" data-phones="${p}.phones" value="${esc((b.phones || []).join(", "))}"></label>${fText(`${p}.email`, "Почта", {plain: true})}</div>` + hoursEditor(i);
@@ -97,6 +108,11 @@ function heroForm() {
   return fImg("hero.image", "Фото первого экрана") + fText("hero.eyebrow", "Строка над заголовком", {ph: "Chocolate workshop · Pano Platres"}) + fText("hero.title", "Заголовок", {max: 120})
     + fText("hero.text", "Текст под заголовком", {multi: true, rows: 2, max: 300})
     + `<div class="grid2">${fText("hero.price.label", "Цена: подпись", {ph: "60 minutes · from 4 guests"})}${fText("hero.price.value", "Цена", {ph: "€35"})}</div>`
+    + fText("hero.cta", "Текст главной кнопки (по умолчанию «Записаться»)", {ph: "Book now", max: 40})
+    + `<div class="field ed-f"><span>${esc(T("Форма записи"))}</span><div class="row">
+        <label class="ck inline"><input type="checkbox" data-bkf="date" ${(ED.page.booking || {}).date === false ? "" : "checked"}> <span>${esc(T("Спрашивать дату"))}</span></label>
+        <label class="ck inline"><input type="checkbox" data-bkf="guests" ${(ED.page.booking || {}).guests === false ? "" : "checked"}> <span>${esc(T("Спрашивать число гостей"))}</span></label></div></div>`
+    + fText("booking.title", "Заголовок формы (по умолчанию «Записаться или задать вопрос»)", {max: 80})
     + listEditor("facts", "Короткие факты под первым экраном", "Добавить факт");
 }
 
@@ -204,6 +220,7 @@ async function cabSite(el, d) {
   L.addEventListener("change", async e => {
     const x = e.target;
     if (x.dataset.vis != null) { ED.page.blocks[+x.dataset.vis].hidden = !x.checked; return edChanged(true); }
+    if (x.dataset.bkf) { ED.page.booking = {...(ED.page.booking || {}), [x.dataset.bkf]: x.checked ? undefined : false}; return edChanged(false); }
     if (x.dataset.closed) { const h = getPath(ED.page, x.dataset.closed); if (x.checked) { h[1] = null; h[2] = null; } else { h[1] = "10:00"; h[2] = "19:00"; } return edChanged(true); }
     if (x.dataset.img && x.files[0]) { const u = await upload(x.files[0]); if (u) { setPath(ED.page, x.dataset.img, u); edChanged(true); } }
     if (x.dataset.imgs && x.files.length) { const arr = getPath(ED.page, x.dataset.imgs) || []; for (const f of x.files) { const u = await upload(f); if (u) arr.push(u); } setPath(ED.page, x.dataset.imgs, arr); edChanged(true); }
@@ -216,6 +233,7 @@ async function cabSite(el, d) {
       getPath(ED.page, p).splice(+i, 1); if (p === "blocks") ED.open = null; ED.item = null; return edChanged(true); }
     if (x.dataset.imgdel) { setPath(ED.page, x.dataset.imgdel, ""); return edChanged(true); }
     if (x.dataset.addtxt) { (getPath(ED.page, x.dataset.addtxt) || setPath(ED.page, x.dataset.addtxt, []) || getPath(ED.page, x.dataset.addtxt)).push({}); return edChanged(true); }
+    if (x.dataset.addsched) { const bl = ED.page.blocks[+x.dataset.addsched]; (bl.items ||= []).push({time: {}, name: {}}); return edChanged(true); }
     if (x.dataset.additem) { const bi = +x.dataset.additem; ED.page.blocks[bi].items.push({name: {}, price: "", text: {}}); ED.item = `${bi}.${ED.page.blocks[bi].items.length - 1}`; return edChanged(true); }
     if (x.dataset.addblk) { ED.page.blocks.push(NEW_BLOCK[x.dataset.addblk]()); ED.open = ED.page.blocks.length - 1; ED.item = null; edChanged(true);
       return setTimeout(() => $$(".ed-blk.open")[0]?.scrollIntoView({behavior: "smooth", block: "center"}), 50); }

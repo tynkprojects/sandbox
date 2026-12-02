@@ -181,7 +181,8 @@ document.addEventListener("mouseout", e => { const p = e.target.closest && e.tar
 const viewWord = n => LANG === "en" ? (n === 1 ? "view" : "views") : n === 1 ? "просмотр" : n === 2 ? "просмотра" : "просмотров";
 /* «Откуда смотрят»: страны по числу просмотров (по IP в момент просмотра, адреса не хранятся). Источник стран – DB-IP (CC BY 4.0) */
 function geoBlock(geo, tag = "h3") {
-  if (!geo || !geo.length) return "";
+  if (!geo || !geo.length) return `<section class="panel" style="margin-top:12px"><${tag}>${esc(T("Откуда смотрят"))}</${tag}>
+    <p class="muted small" style="margin:6px 0 0">${esc(T("Пока нет данных: страны считаются с новых просмотров (география включена 2 декабря 2026). Сами адреса не хранятся."))}</p></section>`;
   const total = geo.reduce((s, g) => s + g.n, 0), top = geo.slice(0, 10);
   return `<section class="panel" style="margin-top:12px"><${tag}>${esc(T("Откуда смотрят"))}</${tag}><div class="hbars geo">${top.map(g => `<div class="hb">
       <span>${g.cc === "??" ? esc(T("Не определено")) : `${flag(g.cc)} ${esc(countryName(g.cc))}`}</span>

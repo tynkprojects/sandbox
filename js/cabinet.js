@@ -15,7 +15,7 @@ ROUTES.cabinet = async (view, [tab], asId) => {
   if (me.role === "owner" && !asId) return go("#/admin", true);
   const d = await api("/api/cabinet"), b = d.business;
   const base = asId ? `manage/${asId}` : "cabinet";
-  tab = tab || "card";
+  tab = tab || (b.landing_url ? "site" : "card");
   if (b.suspended && !asId) tab = "billing";  // приостановлен: доступна только оплата (и поддержка в шапке)
   const fresh = d.bookings.filter(x => x.status === "new").length;
   const due = b.pay_due ? fmtDay(new Date(b.pay_due * 1000).toISOString().slice(0, 10)) : "";
@@ -25,13 +25,31 @@ ROUTES.cabinet = async (view, [tab], asId) => {
     : b.paused ? `<p class="note">${esc(T("Карточка на паузе и скрыта из каталога. Включить её можно во вкладке «Карточка»."))}</p>`
     : !b.short ? `<p class="note">${esc(T("Добро пожаловать! Заполните карточку – она появится в каталоге, как только вы напишете «Коротко – чем вы полезны». Потом добавьте акции во вкладке «Акции»."))}</p>` : "";
   const plan = S.meta.plans.find(p => p.key === b.plan);
+  // меню кабинета: главное – сайт, заявки, акции, статистика, отзывы; ниже – настройки, команда, тариф
+  const I = {site: "M3 5h18v12H3zM8 21h8M12 17v4", bookings: "M4 4h16v16H4zM4 9h16M9 4v5", offers: "M3 12l9-9h9v9l-9 9zM16 8h.01", stats: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+    reviews: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z", card: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z",
+    team: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", billing: "M2 6h20v12H2zM2 10h20",
+    invite: "M4 12v8h16v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z", account: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"};
+  const items = b.suspended && !asId ? [["billing", "Тариф и оплата"]]
+    : [...(b.landing_url ? [["site", "Мой сайт"]] : []), ["bookings", "Заявки", fresh], ["offers", "Акции и скидки"], ["stats", "Статистика"], ["reviews", "Отзывы"], "-",
+       ["card", b.landing_url ? "Контакты и карточка" : "Карточка"], ["team", "Команда"], ["billing", "Тариф и оплата"], ["invite", "Приглашения"], ...(asId ? [] : [["account", "Аккаунт"]])];
+  const nav = items.map(it => it === "-" ? `<span class="cn-sep"></span>` : `<a href="#/${base}/${it[0]}" class="${it[0] === tab ? "on" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[it[0]]}"/></svg><span>${esc(T(it[1]))}</span>${it[2] ? `<i class="n">${it[2]}</i>` : ""}</a>`).join("");
+  const site = b.landing_url ? b.landing_url.replace("https://", "") : "";
   view.innerHTML = `${backBar(asId ? "#/admin/businesses" : "#/")}${asId ? `<p class="note manage-note">${esc(T("Вы в кабинете «{b}» как команда Песочницы. Все изменения запишутся в его историю от вашего имени.", {b: b.name}))}
-      <a href="#/admin/businesses">${esc(T("← В Админку"))}</a></p>` : ""}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(asId ? b.email || "–" : me.email)}${plan ? ` · <span class="pill acc">${esc(T("Тариф «{p}»", {p: T(plan.name)}))}</span>` : ""}</p></div>
-      <a class="btn ghost" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a></section>
-    ${status ? `<div style="margin-bottom:16px">${status}</div>` : ""}
-    ${b.suspended && !asId ? tabs(base, [["billing", T("Оплата")]], tab) : tabs(base, [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["team", T("Команда")], ["billing", T("Оплата")], ["invite", T("Приглашения")], ...(asId ? [] : [["account", T("Аккаунт")]])], tab)}
-    <div id="tab"></div>`;
-  const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, stats: cabStats, team: cabTeam, billing: cabBilling, invite: cabInvite, account: cabAccount}[tab] || cabCard;
+      <a href="#/admin/businesses">${esc(T("← В Админку"))}</a></p>` : ""}
+    <div class="cab"><header class="cab-top">${logoHtml(b, "cab-logo")}<div class="cab-id"><b>${esc(b.name)}</b>
+        <span class="muted small">${site ? esc(site) : esc(T("Кабинет бизнеса"))}${plan ? ` · ${esc(T("Тариф «{p}»", {p: T(plan.name)}))}` : ""}</span></div>
+        ${b.landing_url ? `<span class="pill ${b.landing_draft ? "warn" : "ok"} cab-st">${esc(T(b.landing_draft ? "Есть неопубликованные правки" : "Сайт опубликован"))}</span>` : ""}
+        <span class="cab-sp"></span>
+        ${b.landing_url ? `<a class="btn sm" href="${esc(b.landing_url)}" target="_blank" rel="noopener">${esc(T("Открыть мой сайт"))} ↗</a>
+          <button type="button" class="btn ghost sm" id="cabshare">${esc(T("Поделиться"))}</button>` : `<a class="btn ghost sm" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a>`}</header>
+      ${status ? `<div class="cab-note">${status}</div>` : ""}
+      <div class="cab-body"><nav class="cab-nav">${nav}</nav><div id="tab" class="cab-main"></div></div></div>`;
+  if ($("#cabshare")) $("#cabshare").onclick = async () => {
+    try { if (navigator.share) { await navigator.share({title: b.name, url: b.landing_url}); return; } } catch { return; }
+    copy(b.landing_url); toast(T("Ссылка на сайт скопирована"));
+  };
+  const fn = {site: cabSite, card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, stats: cabStats, team: cabTeam, billing: cabBilling, invite: cabInvite, account: cabAccount}[tab] || cabCard;
   fn($("#tab"), d);
 };
 

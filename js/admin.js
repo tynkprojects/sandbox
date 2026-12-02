@@ -319,9 +319,9 @@ async function admHistory(view, bid, kind = "") {
 
 /* Сводная аналитика для команды: по бизнесам и акциям за период. Только счётчики; уникальные — по обезличенному суточному отпечатку */
 const fmtSec = s => s == null ? "—" : s < 60 ? T("{n} с", {n: s}) : T("{m} мин {s} с", {m: Math.floor(s / 60), s: s % 60});
-async function admStats(el, ov, days = 30, sort = "views", osort = "impr") {
+async function admStats(el, ov, p = PERIOD, sort = "views", osort = "impr") {
   el.innerHTML = `<div class="loading">${esc(T("Загружаем…"))}</div>`;
-  const d = await api(`/api/admin/stats?days=${days}`), t = d.totals;
+  const d = await api(`/api/admin/stats?${periodQ(p)}`), t = d.totals;
   const k = (n, label, hint) => `<div class="kpi" title="${esc(hint ? T(hint) : "")}"><b>${n}</b><small>${esc(T(label))}</small></div>`;
   const max = Math.max(1, ...d.days.map(x => x.views));
   const cols = [["name", "Бизнес"], ["views", "Просмотры"], ["uniq", "Уникальные"], ["avg_sec", "Ср. время"], ["clicks", "Нажатия"], ["bookings", "Записи"], ["conv", "Действия, %"]];
@@ -330,7 +330,7 @@ async function admStats(el, ov, days = 30, sort = "views", osort = "impr") {
   const offers = [...d.offers].sort((a, b) => ["title", "biz"].includes(osort) ? String(a[osort]).localeCompare(String(b[osort])) : (b[osort] ?? -1) - (a[osort] ?? -1));
   el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px">
       <p class="muted" style="margin:0">${esc(T("Только счётчики, без данных людей. Уникальные — по обезличенному отпечатку на сутки; адреса не хранятся. Просмотры команды и самих бизнесов не считаются."))}</p>
-      <div class="seg" id="sp">${[7, 30, 90].map(n => `<button data-d="${n}" class="${n === days ? "on" : ""}">${esc(T("{n} дней", {n}))}</button>`).join("")}</div></div>
+      ${periodBar(p, d)}</div>
     <div class="kpis">${k(t.views, "Просмотров страниц")}${k(t.uniq, "Уникальных за сутки", "Сумма уникальных по дням: один человек в разные дни считается заново")}${k(fmtSec(t.avg_sec), "Среднее время на странице")}${k(t.clicks, "Нажатий на контакты")}${k(t.bookings, "Записей")}</div>
     <section class="panel"><h2>${esc(T("Просмотры по дням — все бизнесы"))}</h2>
       ${t.views ? `<div class="vbars">${d.days.map(x => `<i style="height:${Math.max(x.views ? 2 : 0, Math.round(x.views / max * 100))}%" title="${esc(fmtDay(x.day))}: ${x.views}"></i>`).join("")}</div>
@@ -342,8 +342,8 @@ async function admStats(el, ov, days = 30, sort = "views", osort = "impr") {
       <tbody>${offers.map(o => `<tr><td>${esc(o.title || T("Акция-картинка"))}</td><td><a href="#/b/${encodeURIComponent(o.slug)}">${esc(o.biz)}</a></td><td>${o.impr}</td><td>${o.opens}</td><td>${o.ctr == null ? "—" : o.ctr + "%"}</td></tr>`).join("")
         || `<tr><td colspan="5" class="muted">${esc(T("Акций пока нет"))}</td></tr>`}</tbody></table></div>
       <p class="muted small" style="margin:8px 0 0">${esc(T("Показы — сколько раз акция была в ленте «Акции» у покупателей и гостей; открытия — нажатия «О бизнесе» на карточке акции."))}</p></section>`;
-  $$("#sp button", el).forEach(x => x.onclick = () => admStats(el, ov, +x.dataset.d, sort, osort));
-  $$("#bt th", el).forEach(x => x.onclick = () => admStats(el, ov, days, x.dataset.c, osort));
-  $$("#ot th", el).forEach(x => x.onclick = () => admStats(el, ov, days, sort, x.dataset.c));
+  periodWire(el, p, np => admStats(el, ov, np, sort, osort));
+  $$("#bt th", el).forEach(x => x.onclick = () => admStats(el, ov, p, x.dataset.c, osort));
+  $$("#ot th", el).forEach(x => x.onclick = () => admStats(el, ov, p, sort, x.dataset.c));
 }
 const STAT_KINDS_ADMIN = [["call", "Позвонить"], ["site", "Сайт"], ["pay", "Оплатить"], ["ios", "App Store"], ["android", "Google Play"], ["map", "Открыть на карте"], ["email", "Почта"]];

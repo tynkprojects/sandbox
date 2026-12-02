@@ -492,3 +492,7 @@ body{overflow-x:clip}
 .tbl th{font-size:.76rem;color:var(--muted);font-weight:600;cursor:pointer;user-select:none}
 .tbl th.on{color:var(--ink)}.tbl th.on::after{content:" ↓"}
 .tbl tbody tr:hover{background:var(--card-2)}
+.period{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.period-own{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0}
+.period-own .inp{width:auto;padding:5px 8px;font-size:.85rem}
+@media (max-width:520px){.period{width:100%}.period .seg{display:flex;width:100%}.period .seg button{flex:1;padding:6px 2px;font-size:.74rem}}

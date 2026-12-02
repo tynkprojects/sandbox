@@ -284,9 +284,9 @@ function cabAccount(el) {
 
 /* аналитика бизнеса: период, строка цифр, график просмотров по дням, нажатия по видам */
 const STAT_KINDS = [["call", "Позвонить"], ["site", "Сайт"], ["pay", "Оплатить"], ["ios", "App Store"], ["android", "Google Play"], ["map", "Открыть на карте"], ["email", "Почта"]];
-async function cabStats(el, d, days = 30) {
+async function cabStats(el, d, p = PERIOD) {
   el.innerHTML = `<div class="loading">${esc(T("Загружаем…"))}</div>`;
-  const st = await api(`/api/cabinet/stats?days=${days}`), t = st.totals;
+  const st = await api(`/api/cabinet/stats?${periodQ(p)}`), t = st.totals;
   const clicks = STAT_KINDS.reduce((n, [k]) => n + t[k], 0);
   const conv = t.view ? Math.round((clicks + t.booking) / t.view * 100) : null;
   const k = (n, label, hint) => `<div class="kpi" title="${esc(hint ? T(hint) : "")}"><b>${n}</b><small>${esc(T(label))}</small></div>`;
@@ -295,7 +295,7 @@ async function cabStats(el, d, days = 30) {
   const ticks = `<div class="vticks"><span>${esc(fmtDay(st.days[0].day))}</span><span>${esc(fmtDay(st.days[Math.floor(st.days.length / 2)].day))}</span><span>${esc(fmtDay(st.days.at(-1).day))}</span></div>`;
   el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
       <p class="muted" style="margin:0">${esc(T("Сколько людей открыли вашу страницу и что нажали. Свои просмотры не считаются."))}</p>
-      <div class="seg" id="per">${[7, 30, 90].map(n => `<button data-d="${n}" class="${n === days ? "on" : ""}">${esc(T("{n} дней", {n}))}</button>`).join("")}</div></div>
+      ${periodBar(p, st)}</div>
     <div class="kpis stats-kpis">${k(t.view, "Просмотров страницы", "Один человек считается один раз в день")}${k(clicks, "Нажатий на контакты и ссылки")}${k(t.booking, "Заявок на запись")}
       ${k(conv == null ? "—" : conv + "%", "Сделали действие после просмотра", "Нажатия и заявки, делённые на просмотры")}${k(t.reviews, "Новых отзывов")}${k(st.rating.avg ? fmtAvg(st.rating.avg) + " ★" : "—", "Рейтинг")}</div>
     <section class="panel"><h3>${esc(T("Просмотры по дням"))}</h3>
@@ -303,7 +303,7 @@ async function cabStats(el, d, days = 30) {
         : `<p class="muted" style="margin:8px 0 0">${esc(T("Пока просмотров нет. Поделитесь ссылкой на свою страницу — данные появятся здесь."))}</p>`}</section>
     <section class="panel" style="margin-top:12px"><h3>${esc(T("Что нажимали"))}</h3>
       <div class="hbars">${STAT_KINDS.map(([key, label]) => `<div class="hb"><span>${esc(T(label))}</span><span class="bar-wrap"><i style="width:${clicks ? Math.round(t[key] / Math.max(...STAT_KINDS.map(([x]) => t[x])) * 100) : 0}%"></i></span><b>${t[key]}</b></div>`).join("")}</div></section>`;
-  $$("#per button").forEach(x => x.onclick = () => cabStats(el, d, +x.dataset.d));
+  periodWire(el, p, np => cabStats(el, d, np));
 }
 
 /* Команда: партнёры по бизнесу со своим входом. Управляют кабинетом наравне; добавляет и удаляет только основной владелец.

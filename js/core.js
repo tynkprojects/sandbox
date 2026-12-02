@@ -140,6 +140,26 @@ const logoHtml = (b, cls = "") => b.logo ? `<img class="logo ${cls}" src="${esc(
   : `<span class="logo ${cls}" style="background:${esc(b.color || "#0F6E64")}" aria-hidden="true">${initials(b.name || b.biz)}</span>`;
 const fmtDate = ts => new Date(ts * 1000).toLocaleString(LOCALE(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
 const fmtDay = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString(LOCALE(), {day: "numeric", month: "long"}) : "";
+/* Период аналитики (общий для кабинета и Админки): 7/30/90 дней, «Всё время» (days=0) или свой диапазон дат.
+   p = {days} или {from, to}; r — ответ сервера с фактическими from/to */
+let PERIOD = {days: 30};  // последний выбранный период — переживает смену языка и перерисовку
+const periodQ = p => p.from ? `from=${p.from}&to=${p.to}` : `days=${p.days}`;
+const periodBar = (p, r) => {
+  const opts = [...[7, 30, 90].map(n => [n, T("{n} дней", {n})]), [0, T("Всё время")]];
+  return `<div class="period"><div class="seg">${opts.map(([n, l]) => `<button type="button" data-d="${n}" class="${!p.from && !p.own && p.days === n ? "on" : ""}">${esc(l)}</button>`).join("")}
+      <button type="button" data-own class="${p.from || p.own ? "on" : ""}">${esc(T("Свой"))}</button></div>
+    ${p.from || p.own ? `<form class="period-own"><input class="inp" type="date" name="from" value="${esc(r.from)}" max="${esc(r.to)}" required><span>—</span>
+      <input class="inp" type="date" name="to" value="${esc(r.to)}" required><button class="btn sm">${esc(T("Показать"))}</button></form>`
+      : `<small class="muted">${esc(fmtDay(r.from))} — ${esc(fmtDay(r.to))}</small>`}</div>`;
+};
+function periodWire(root, p, load) {
+  PERIOD = p;
+  $$(".period [data-d]", root).forEach(x => x.onclick = () => load({days: +x.dataset.d}));
+  const own = $(".period [data-own]", root);
+  if (own) own.onclick = () => { if (!p.from && !p.own) load({...p, own: true}); };
+  const f = $(".period-own", root);
+  if (f) f.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); if (v.from > v.to) [v.from, v.to] = [v.to, v.from]; load({from: v.from, to: v.to}); };
+}
 const telHref = t => "tel:" + String(t).replace(/[^\d+]/g, "");
 const catName = c => T(c);
 /* звёзды как на Amazon: серые ★★★★★, поверх — жёлтые по доле средней оценки */

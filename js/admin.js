@@ -1,4 +1,4 @@
-/* Песочница: админка владельцев — обзор, бизнесы, акции, заявки, приглашения, обращения, настройки. */
+/* Песочница: админка владельцев – обзор, бизнесы, акции, заявки, приглашения, обращения, настройки. */
 "use strict";
 const BIZ_ST = {pending: ["warn", "На проверке"], active: ["ok", "В каталоге"], blocked: ["bad", "Заблокирован"]};
 const bizPill = s => `<span class="pill ${BIZ_ST[s][0]}">${esc(T(BIZ_ST[s][1]))}</span>`;
@@ -9,7 +9,7 @@ ROUTES.admin = async (view, [tab, sub, sub2]) => {
   if (me.role !== "owner") return go("#/cabinet", true);
   tab = tab || "overview";
   if (tab === "applications" && sub) return admFounder(view, sub);
-  if (tab === "businesses" && sub && sub2 === "history") return admHistory(view, sub);  // архив событий бизнеса — отдельной страницей  // карточка заявки / новый фаундер — отдельной страницей
+  if (tab === "businesses" && sub && sub2 === "history") return admHistory(view, sub);  // архив событий бизнеса – отдельной страницей  // карточка заявки / новый фаундер – отдельной страницей
   const ov = await api("/api/admin/overview");
   view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(T("Админка Песочницы"))}</h1><p class="lead">${esc(T("Все участники, акции и обращения"))} · ${esc(me.email)}</p></div>
       <button class="btn ghost sm" id="out">${esc(T("Выйти"))}</button></section>
@@ -23,7 +23,7 @@ ROUTES.admin = async (view, [tab, sub, sub2]) => {
   await fn($("#tab"), ov);
 };
 
-/* событие журнала: {"k": русский шаблон, "v": значения}; старые записи — просто текст */
+/* событие журнала: {"k": русский шаблон, "v": значения}; старые записи – просто текст */
 function logText(a) {
   try { const e = JSON.parse(a); if (e && e.k) return T(e.k, e.v); } catch { /* старый формат */ }
   return a;
@@ -40,7 +40,7 @@ function admOverview(el, ov) {
         || `<li class="muted">${esc(T("Пока событий нет"))}</li>`}</ul></section>`;
 }
 
-/* Бизнесы: поиск, фильтры (статус, тариф, оплата, категория, место, ★) и сортировка. Счётчик у каждого варианта — сколько будет,
+/* Бизнесы: поиск, фильтры (статус, тариф, оплата, категория, место, ★) и сортировка. Счётчик у каждого варианта – сколько будет,
    если выбрать его при остальных фильтрах. Выбор фильтров переживает перерисовку и смену языка */
 const BIZ_STATE = {live: ["ok", "В каталоге"], draft: ["warn", "Черновик: нет описания"], paused: ["", "На паузе"], suspended: ["bad", "Приостановлен: не оплачен"],
   pending: ["warn", "На проверке"], blocked: ["bad", "Заблокирован"]};
@@ -102,12 +102,12 @@ async function admBusinesses(el) {
         if (btn.dataset.st === "blocked" && !confirm(T("Заблокировать «{n}»? Карточка исчезнет из каталога, вход в кабинет закроется.", {n: b.name}))) return;
         await put(`/api/admin/businesses/${b.id}`, {status: btn.dataset.st}); render();
       });
-      $("[data-plan]", row).onchange = async e => { await put(`/api/admin/businesses/${b.id}`, {plan: e.target.value}); toast(T("Тариф изменён — владельцу отправлено письмо")); };
+      $("[data-plan]", row).onchange = async e => { await put(`/api/admin/businesses/${b.id}`, {plan: e.target.value}); toast(T("Тариф изменён – владельцу отправлено письмо")); };
       $("[data-feat]", row).onclick = async () => { await put(`/api/admin/businesses/${b.id}`, {featured: !b.featured}); render(); };
       $("[data-reset]", row).onclick = async () => {
         const r = await api(`/api/admin/businesses/${b.id}/reset`, {});
         row.insertAdjacentHTML("beforeend", `<div class="copy" style="width:100%"><input class="inp" value="${esc(r.link)}" readonly><button class="btn sm">${esc(T("Скопировать"))}</button></div>
-          <p class="muted small" style="margin:0">${esc(T("Письмо со ссылкой отправлено на {e}. Ссылка разовая, на 3 дня; если письмо не дошло — перешлите её сами.", {e: r.email}))}</p>`);
+          <p class="muted small" style="margin:0">${esc(T("Письмо со ссылкой отправлено на {e}. Ссылка разовая, на 3 дня; если письмо не дошло – перешлите её сами.", {e: r.email}))}</p>`);
         const box = [...row.querySelectorAll(".copy")].pop(); $("button", box).onclick = () => copy(r.link, $("input", box));
       };
     });
@@ -139,7 +139,7 @@ async function admOffers(el) {
   const d = await api("/api/admin/offers");
   const st = o => o.hidden ? `<span class="pill bad">${esc(T("скрыта"))}</span>` : o.expired ? `<span class="pill">${esc(T("закончилась"))}</span>`
     : o.active ? `<span class="pill ok">${esc(T("видна"))}</span>` : `<span class="pill">${esc(T("выключена"))}</span>`;
-  el.innerHTML = `<p class="muted" style="margin:0 0 12px">${esc(T("Все акции участников. Неподходящую можно скрыть — бизнес увидит пометку «Скрыта командой»."))}</p>
+  el.innerHTML = `<p class="muted" style="margin:0 0 12px">${esc(T("Все акции участников. Неподходящую можно скрыть – бизнес увидит пометку «Скрыта командой»."))}</p>
     <div class="list">${d.items.map(o => `<div class="item" data-id="${o.id}">${o.image ? `<img class="row-thumb" src="${esc(fileUrl(o.image))}" alt="">` : ""}<div><b>${esc(o.title || T("Акция-картинка"))}</b> ${o.price ? `<span class="pill warn">${esc(o.price)}</span>` : ""} ${st(o)}
       <p class="small"><a href="#/b/${encodeURIComponent(o.slug)}">${esc(o.biz)}</a>${o.until ? " · " + esc(T("до {d}", {d: fmtDay(o.until)})) : ""}</p>${o.text ? `<p>${esc(o.text)}</p>` : ""}</div>
       <button class="btn ${o.hidden ? "ghost" : "danger"} sm" data-h="${o.hidden ? 0 : 1}">${esc(T(o.hidden ? "Показать снова" : "Скрыть"))}</button></div>`).join("")
@@ -183,7 +183,7 @@ async function admReferrals(el) {
     <section class="panel"><h2>${esc(T("Пришли по приглашению: {n}", {n: came.length}))}</h2>
       <div class="list" style="margin-top:12px">${came.map(b => `<div class="item"><div><b>${esc(b.name)}</b><p class="muted small">${esc(T("от «{n}»", {n: b.ref_name}))} · ${esc(fmtDate(b.created))}</p></div>${bizPill(b.status)}</div>`).join("")
         || `<p class="muted" style="margin:0">${esc(T("Пока никого."))}</p>`}</div></section></div>
-    <p class="muted small" style="margin-top:12px">${esc(T("Условия бонусов для участников — во вкладке «Настройки»."))}</p>`;
+    <p class="muted small" style="margin-top:12px">${esc(T("Условия бонусов для участников – во вкладке «Настройки»."))}</p>`;
 }
 
 async function admSupport(el) {
@@ -201,9 +201,9 @@ async function admSettings(el) {
   const s = await api("/api/admin/settings");
   el.innerHTML = `<form class="panel form" id="sf" style="max-width:640px">
     <label class="field"><span>${esc(T("Почта для уведомлений о запросах"))}</span><input class="inp" name="notify_emails" value="${esc(s.notify_emails)}" placeholder="${esc(s.notify_default.join(", "))}">
-      <small>${esc(T("Один или несколько адресов через запятую. Если пусто — письма уходят всем суперадминам: {list}.", {list: s.notify_default.join(", ")}))}</small></label>
-    <label class="field"><span>${esc(T("Условия приглашений — по-русски"))}</span><textarea class="ta" name="ref_text" maxlength="1000">${esc(s.ref_text)}</textarea></label>
-    <label class="field"><span>${esc(T("Условия приглашений — по-английски"))}</span><textarea class="ta" name="ref_text_en" maxlength="1000">${esc(s.ref_text_en)}</textarea>
+      <small>${esc(T("Один или несколько адресов через запятую. Если пусто – письма уходят всем суперадминам: {list}.", {list: s.notify_default.join(", ")}))}</small></label>
+    <label class="field"><span>${esc(T("Условия приглашений – по-русски"))}</span><textarea class="ta" name="ref_text" maxlength="1000">${esc(s.ref_text)}</textarea></label>
+    <label class="field"><span>${esc(T("Условия приглашений – по-английски"))}</span><textarea class="ta" name="ref_text_en" maxlength="1000">${esc(s.ref_text_en)}</textarea>
       <small>${esc(T("Этот текст участники видят во вкладке «Приглашения» на своём языке. Пишите только то, что действительно выполните."))}</small></label>
     <p class="msg" id="sm"></p><div class="row"><button class="btn">${esc(T("Сохранить"))}</button></div></form>`;
   $("#sf").onsubmit = async e => {
@@ -214,15 +214,15 @@ async function admSettings(el) {
   };
 }
 
-/* тарифы: «Партнёр — 0 €/мес» */
-const planLabel = p => `${T(p.name)} — ${T("{n} €/мес", {n: p.price.toLocaleString(LANG)})}`;
+/* тарифы: «Партнёр – 0 €/мес» */
+const planLabel = p => `${T(p.name)} – ${T("{n} €/мес", {n: p.price.toLocaleString(LANG)})}`;
 const APP_ST = {new: ["warn", "Новый"], approved: ["ok", "Кабинет создан"], rejected: ["", "Отклонён"]};
 
 async function admApplications(el, ov, st = "new") {
-  // одобренный запрос уходит в «Бизнесы»; здесь — то, что ждёт решения, а обработанные — по фильтру
+  // одобренный запрос уходит в «Бизнесы»; здесь – то, что ждёт решения, а обработанные – по фильтру
   const all = await api("/api/admin/applications"), cnt = k => all.items.filter(a => a.status === k).length;
   const d = {items: all.items.filter(a => a.status === st)};
-  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="muted" style="margin:0">${esc(T("Запросы с кнопки «Разместить бизнес». Откройте запрос, выберите тариф и создайте кабинет — фаундеру уйдёт письмо со ссылкой."))}</p>
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="muted" style="margin:0">${esc(T("Запросы с кнопки «Разместить бизнес». Откройте запрос, выберите тариф и создайте кабинет – фаундеру уйдёт письмо со ссылкой."))}</p>
       <a class="btn" href="#/admin/applications/new">+ ${esc(T("Фаундер с нуля"))}</a></div>
     <div class="seg" id="af" style="margin-bottom:10px">${[["new", "Новые"], ["rejected", "Отклонённые"], ["approved", "С кабинетом"]].map(([k, n]) => `<button data-s="${k}" class="${k === st ? "on" : ""}">${esc(T(n))} <span class="cnt">${cnt(k)}</span></button>`).join("")}</div>
     <div class="list">${d.items.map(a => `<div class="item" data-id="${a.id}" style="${a.status === "rejected" ? "opacity:.6" : ""}"><div>
@@ -237,7 +237,7 @@ async function admApplications(el, ov, st = "new") {
     run: id => put(`/api/admin/applications/${id}`, {status: "rejected"})}, {label: T("Вернуть в новые"), run: id => put(`/api/admin/applications/${id}`, {status: "new"})}]);
 }
 
-/* запрос → кабинет фаундера: данные из запроса (можно поправить), тариф, язык писем. «new» — кабинет с нуля */
+/* запрос → кабинет фаундера: данные из запроса (можно поправить), тариф, язык писем. «new» – кабинет с нуля */
 async function admFounder(view, id) {
   let a = {};
   if (id !== "new") {
@@ -250,12 +250,12 @@ async function admFounder(view, id) {
   view.innerHTML = `${backBar("#/admin/applications")}<form class="panel form" id="ff" style="max-width:720px">${closeX("#/admin/applications")}
     <h1>${esc(T(id === "new" ? "Новый фаундер" : "Запрос на размещение"))}</h1>
     ${id !== "new" ? `<p class="muted small">${esc(T("Получен {d}", {d: fmtDate(a.created)}))}${a.ref_code ? " · " + esc(T("по приглашению")) : ""} · <span class="pill ${APP_ST[a.status][0]}">${esc(T(APP_ST[a.status][1]))}</span></p>
-      ${a.about ? `<p class="note small">${esc(a.about)}</p>` : ""}` : `<p class="lead small">${esc(T("Для прямых договорённостей: заполните данные — фаундеру уйдёт письмо со ссылкой, где он сам задаст пароль."))}</p>`}
+      ${a.about ? `<p class="note small">${esc(a.about)}</p>` : ""}` : `<p class="lead small">${esc(T("Для прямых договорённостей: заполните данные – фаундеру уйдёт письмо со ссылкой, где он сам задаст пароль."))}</p>`}
     <div class="grid2">
       <label class="field"><span>${esc(T("Название бизнеса"))}</span><input class="inp" name="business" value="${esc(a.business)}" maxlength="60" required></label>
       <label class="field"><span>${esc(T("Категория"))}</span><select class="sel" name="category">${S.meta.categories.map(c => opt(c, catName(c), c === (a.category || "Другое"))).join("")}</select></label>
       <label class="field"><span>${esc(T("Имя фаундера"))}</span><input class="inp" name="name" value="${esc(a.name)}" maxlength="60" required></label>
-      <label class="field"><span>${esc(T("Почта — логин фаундера"))}</span><input class="inp" name="email" type="email" value="${esc(a.email)}" required></label>
+      <label class="field"><span>${esc(T("Почта – логин фаундера"))}</span><input class="inp" name="email" type="email" value="${esc(a.email)}" required></label>
       <label class="field"><span>${esc(T("Телефон"))}</span><input class="inp" name="phone" type="tel" value="${esc(a.phone)}" maxlength="30"></label>
       <label class="field"><span>${esc(T("Сайт"))}</span><input class="inp" name="website" type="url" value="${esc(a.website)}" placeholder="https://"></label>
       <label class="field"><span>${esc(T("Язык писем фаундеру"))}</span><select class="sel" name="lang">${opt("ru", "Русский", (a.lang || "ru") === "ru")}${opt("en", "English", a.lang === "en")}</select></label>
@@ -275,11 +275,11 @@ async function admFounder(view, id) {
          ${a.status === "rejected" ? `<button type="button" class="btn ghost sm" id="fback">${esc(T("Вернуть в новые"))}</button>` : ""}`}</div>
     <div id="fres"></div></form>`;
   if (done) $$("#ff input, #ff select").forEach(x => x.disabled = true);
-  const diff = () => { const v = $("#ff").plan.value; if ($("#pdiff")) $("#pdiff").textContent = v !== reqPlan.key ? T("Другой тариф, чем в заявке, — в историю бизнеса запишется, что он назначен по договорённости.") : ""; };
+  const diff = () => { const v = $("#ff").plan.value; if ($("#pdiff")) $("#pdiff").textContent = v !== reqPlan.key ? T("Другой тариф, чем в заявке, – в историю бизнеса запишется, что он назначен по договорённости.") : ""; };
   if (reqPlan && !done) { $$("#ff [name=plan]").forEach(x => x.onchange = diff); }
   if ($("#fresend")) $("#fresend").onclick = async e => {
     const r = await api(`/api/admin/businesses/${a.business_id}/reset`, {}); e.target.disabled = true;
-    $("#fres2").innerHTML = `<p class="small" style="margin:8px 0 4px">${esc(T("Новое письмо отправлено на {e}. Ссылка на 3 дня; если письмо не дошло — перешлите её сами:", {e: r.email}))}</p>
+    $("#fres2").innerHTML = `<p class="small" style="margin:8px 0 4px">${esc(T("Новое письмо отправлено на {e}. Ссылка на 3 дня; если письмо не дошло – перешлите её сами:", {e: r.email}))}</p>
       <div class="copy"><input class="inp" value="${esc(r.link)}" readonly><button type="button" class="btn sm">${esc(T("Скопировать"))}</button></div>`;
     $("#fres2 .copy button").onclick = () => copy(r.link, $("#fres2 .copy input"));
   };
@@ -295,7 +295,7 @@ async function admFounder(view, id) {
         const r = await api("/api/admin/founders", body);
         if (id !== "new") { toast(T("Кабинет создан")); return render(); }
         $$("#ff input, #ff select, #ff .row button").forEach(x => x.disabled = true);
-        $("#fres").innerHTML = `<div class="note ok-note"><b>${esc(T("Кабинет создан"))}</b><p class="small" style="margin:6px 0">${esc(T("Письмо со ссылкой на пароль отправлено на {e}. Ссылка действует 7 дней. Если письмо не дошло — перешлите её сами:", {e: body.email}))}</p>
+        $("#fres").innerHTML = `<div class="note ok-note"><b>${esc(T("Кабинет создан"))}</b><p class="small" style="margin:6px 0">${esc(T("Письмо со ссылкой на пароль отправлено на {e}. Ссылка действует 7 дней. Если письмо не дошло – перешлите её сами:", {e: body.email}))}</p>
           <div class="copy"><input class="inp" value="${esc(r.link)}" readonly><button type="button" class="btn sm">${esc(T("Скопировать"))}</button></div>
           <div class="row" style="margin-top:10px"><a class="btn ghost sm" href="#/admin/businesses">${esc(T("К списку бизнесов"))}</a><a class="btn ghost sm" href="#/admin/applications">${esc(T("К запросам"))}</a></div></div>`;
         $("#fres .copy button").onclick = () => copy(r.link, $("#fres .copy input"));
@@ -314,17 +314,17 @@ async function admPlans(el) {
       <label class="field"><span>${esc(T("Название"))}</span><input class="inp" name="name" value="${esc(p.name)}" required maxlength="30"></label>
       <label class="field"><span>${esc(T("Цена, €/мес"))}</span><input class="inp" name="price" type="number" min="0" max="100000" value="${p.price ?? 0}"></label>
       <label class="field"><span>${esc(T("Видимых акций"))}</span><input class="inp" name="offers" type="number" min="0" max="50" value="${p.offers ?? 1}"></label>
-      <label class="field"><span>${esc(T("Адресов"))}</span><input class="inp" name="places" type="number" min="0" max="20" value="${p.places ?? 1}"><small>${esc(T("0 — без ограничений"))}</small></label>
+      <label class="field"><span>${esc(T("Адресов"))}</span><input class="inp" name="places" type="number" min="0" max="20" value="${p.places ?? 1}"><small>${esc(T("0 – без ограничений"))}</small></label>
       <label class="field"><span>${esc(T("Аккаунтов в кабинете"))}</span><input class="inp" name="accounts" type="number" min="1" max="50" value="${p.accounts ?? 1}"><small>${esc(T("вместе с основным"))}</small></label>
-      <label class="field"><span>${esc(T("Место в каталоге"))}</span><input class="inp" name="rank" type="number" min="0" max="100" value="${p.rank ?? 0}"><small>${esc(T("больше — выше"))}</small></label>
+      <label class="field"><span>${esc(T("Место в каталоге"))}</span><input class="inp" name="rank" type="number" min="0" max="100" value="${p.rank ?? 0}"><small>${esc(T("больше – выше"))}</small></label>
       <label class="field"><span>${esc(T("Порядок в списке"))}</span><input class="inp" name="pos" type="number" min="0" max="1000" value="${p.pos ?? d.items.length}"></label>
     </div>
-    <label class="field"><span>${esc(T("Описание — по строке на пункт"))}</span><textarea class="ta" name="features" maxlength="1500" style="min-height:70px">${esc((p.features || []).join("\n"))}</textarea>
-      <small>${esc(T("Пишите только то, что уже работает; будущее — с пометкой «— скоро»."))}</small></label>
+    <label class="field"><span>${esc(T("Описание – по строке на пункт"))}</span><textarea class="ta" name="features" maxlength="1500" style="min-height:70px">${esc((p.features || []).join("\n"))}</textarea>
+      <small>${esc(T("Пишите только то, что уже работает; будущее – с пометкой «– скоро»."))}</small></label>
     <div class="row"><label class="ck"><input type="checkbox" name="star" ${p.star ? "checked" : ""}> <span>${esc(T("Закреплять сверху каталога с ★"))}</span></label>
       ${p.key ? `<label class="ck"><input type="checkbox" name="active" ${p.active ? "checked" : ""}> <span>${esc(T("Доступен для выбора"))}</span></label>` : ""}</div>
     <p class="msg"></p><div class="row"><button class="btn sm">${esc(T(p.key ? "Сохранить" : "Создать тариф"))}</button>${p.key ? "" : `<button type="button" class="btn ghost sm" data-cancel>${esc(T("Отмена"))}</button>`}</div></form>`;
-  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="muted" style="margin:0">${esc(T("Тарифы пробные — меняйте свободно. Тариф в архиве нельзя выбрать новым бизнесам; у кого он уже есть — остаётся."))}</p>
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="muted" style="margin:0">${esc(T("Тарифы пробные – меняйте свободно. Тариф в архиве нельзя выбрать новым бизнесам; у кого он уже есть – остаётся."))}</p>
       <button class="btn sm" id="padd">+ ${esc(T("Новый тариф"))}</button></div><div id="pnew"></div>
     <div class="list">${d.items.map(p => `<details class="item plan-item${p.active ? "" : " off"}"><summary><b>${esc(T(p.name))}</b> <span class="muted small">${esc(T("{n} €/мес", {n: p.price.toLocaleString(LANG)}))}</span>
         ${p.star ? `<span class="pill warn">★</span>` : ""}${p.active ? "" : ` <span class="pill">${esc(T("в архиве"))}</span>`}
@@ -364,8 +364,8 @@ async function admHistory(view, bid, kind = "") {
   };
 }
 
-/* Сводная аналитика для команды: по бизнесам и акциям за период. Только счётчики; уникальные — по обезличенному суточному отпечатку */
-const fmtSec = s => s == null ? "—" : s < 60 ? T("{n} с", {n: s}) : T("{m} мин {s} с", {m: Math.floor(s / 60), s: s % 60});
+/* Сводная аналитика для команды: по бизнесам и акциям за период. Только счётчики; уникальные – по обезличенному суточному отпечатку */
+const fmtSec = s => s == null ? "–" : s < 60 ? T("{n} с", {n: s}) : T("{m} мин {s} с", {m: Math.floor(s / 60), s: s % 60});
 async function admStats(el, ov, p = PERIOD, sort = "views", osort = "impr") {
   el.innerHTML = `<div class="loading">${esc(T("Загружаем…"))}</div>`;
   const d = await api(`/api/admin/stats?${periodQ(p)}`), t = d.totals;
@@ -376,19 +376,19 @@ async function admStats(el, ov, p = PERIOD, sort = "views", osort = "impr") {
   const ocols = [["title", "Акция"], ["biz", "Бизнес"], ["impr", "Показы в ленте"], ["opens", "Открытия"], ["ctr", "Открыли, %"]];
   const offers = [...d.offers].sort((a, b) => ["title", "biz"].includes(osort) ? String(a[osort]).localeCompare(String(b[osort])) : (b[osort] ?? -1) - (a[osort] ?? -1));
   el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px">
-      <p class="muted" style="margin:0">${esc(T("Только счётчики, без данных людей. Уникальные — по обезличенному отпечатку на сутки; адреса не хранятся. Просмотры команды и самих бизнесов не считаются."))}</p>
+      <p class="muted" style="margin:0">${esc(T("Только счётчики, без данных людей. Уникальные – по обезличенному отпечатку на сутки; адреса не хранятся. Просмотры команды и самих бизнесов не считаются."))}</p>
       ${periodBar(p, d)}</div>
     <div class="kpis">${k(t.views, "Просмотров страниц")}${k(t.uniq, "Уникальных за сутки", "Сумма уникальных по дням: один человек в разные дни считается заново")}${k(fmtSec(t.avg_sec), "Среднее время на странице")}${k(t.clicks, "Нажатий на контакты")}${k(t.bookings, "Записей")}</div>
-    <section class="panel"><h2>${esc(T("Просмотры по дням — все бизнесы"))}</h2>
+    <section class="panel"><h2>${esc(T("Просмотры по дням – все бизнесы"))}</h2>
       ${t.views ? `<div class="vbars">${d.days.map(x => `<i style="height:${Math.max(x.views ? 2 : 0, Math.round(x.views / max * 100))}%" title="${esc(fmtDay(x.day))}: ${x.views}"></i>`).join("")}</div>
         <div class="vticks"><span>${esc(fmtDay(d.days[0].day))}</span><span>${esc(fmtDay(d.days.at(-1).day))}</span></div>` : `<p class="muted">${esc(T("Пока просмотров нет."))}</p>`}</section>
     <section class="panel" style="margin-top:10px"><h2>${esc(T("Бизнесы"))}</h2><div class="tbl-wrap"><table class="tbl" id="bt"><thead><tr>${cols.map(([c, n]) => `<th data-c="${c}" class="${c === sort ? "on" : ""}">${esc(T(n))}</th>`).join("")}</tr></thead>
       <tbody>${items.map(x => `<tr><td><a href="#/admin/businesses/${x.id}/history">${esc(x.name)}</a>${x.draft ? ` <span class="pill">${esc(T("черновик"))}</span>` : ""}</td><td>${x.views}</td><td>${x.uniq}</td><td>${esc(fmtSec(x.avg_sec))}</td>
-        <td title="${esc(STAT_KINDS_ADMIN.map(([kk, nn]) => `${T(nn)}: ${x.by_kind[kk]}`).join(" · "))}">${x.clicks}</td><td>${x.bookings}</td><td>${x.conv == null ? "—" : x.conv + "%"}</td></tr>`).join("")}</tbody></table></div></section>
+        <td title="${esc(STAT_KINDS_ADMIN.map(([kk, nn]) => `${T(nn)}: ${x.by_kind[kk]}`).join(" · "))}">${x.clicks}</td><td>${x.bookings}</td><td>${x.conv == null ? "–" : x.conv + "%"}</td></tr>`).join("")}</tbody></table></div></section>
     <section class="panel" style="margin-top:10px"><h2>${esc(T("Акции"))}</h2><div class="tbl-wrap"><table class="tbl" id="ot"><thead><tr>${ocols.map(([c, n]) => `<th data-c="${c}" class="${c === osort ? "on" : ""}">${esc(T(n))}</th>`).join("")}</tr></thead>
-      <tbody>${offers.map(o => `<tr><td>${esc(o.title || T("Акция-картинка"))}</td><td><a href="#/b/${encodeURIComponent(o.slug)}">${esc(o.biz)}</a></td><td>${o.impr}</td><td>${o.opens}</td><td>${o.ctr == null ? "—" : o.ctr + "%"}</td></tr>`).join("")
+      <tbody>${offers.map(o => `<tr><td>${esc(o.title || T("Акция-картинка"))}</td><td><a href="#/b/${encodeURIComponent(o.slug)}">${esc(o.biz)}</a></td><td>${o.impr}</td><td>${o.opens}</td><td>${o.ctr == null ? "–" : o.ctr + "%"}</td></tr>`).join("")
         || `<tr><td colspan="5" class="muted">${esc(T("Акций пока нет"))}</td></tr>`}</tbody></table></div>
-      <p class="muted small" style="margin:8px 0 0">${esc(T("Показы — сколько раз акция была в ленте «Акции» у покупателей и гостей; открытия — нажатия «О бизнесе» на карточке акции."))}</p></section>`;
+      <p class="muted small" style="margin:8px 0 0">${esc(T("Показы – сколько раз акция была в ленте «Акции» у покупателей и гостей; открытия – нажатия «О бизнесе» на карточке акции."))}</p></section>`;
   periodWire(el, p, np => admStats(el, ov, np, sort, osort));
   $$("#bt th", el).forEach(x => x.onclick = () => admStats(el, ov, p, x.dataset.c, osort));
   $$("#ot th", el).forEach(x => x.onclick = () => admStats(el, ov, p, sort, x.dataset.c));

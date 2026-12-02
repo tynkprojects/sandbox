@@ -1,6 +1,6 @@
 """Переводы Песочницы: собирает все русские тексты сайта и сервера и сверяет со словарём js/en.js.
-  /usr/bin/python3 tools/i18n.py            — проверка (код 1, если чего-то не хватает)
-  /usr/bin/python3 tools/i18n.py --missing  — список непереведённого (JSON) для дописывания в en.js
+  /usr/bin/python3 tools/i18n.py            – проверка (код 1, если чего-то не хватает)
+  /usr/bin/python3 tools/i18n.py --missing  – список непереведённого (JSON) для дописывания в en.js
 Источники: строки в кавычках с кириллицей в js/*.js, тексты с data-t в index.html, сообщения fail() и категории сервера."""
 import json
 import os

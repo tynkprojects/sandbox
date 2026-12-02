@@ -1,9 +1,9 @@
-/* Песочница: кабинет бизнеса — карточка, акции, заявки, приглашения, аккаунт. */
+/* Песочница: кабинет бизнеса – карточка, акции, заявки, приглашения, аккаунт. */
 "use strict";
 const COLORS = ["#0F6E64", "#2563EB", "#7C3AED", "#DB2777", "#C2462B", "#D97706", "#15803D", "#334155"];
 const BK_STATUS = [["new", "Новая"], ["confirmed", "Подтверждена"], ["done", "Выполнена"], ["declined", "Отклонена"]];
 
-/* #/manage/ID[/вкладка] — суперадмин заполняет кабинет за бизнес (заголовок X-As-Business, см. api()) */
+/* #/manage/ID[/вкладка] – суперадмин заполняет кабинет за бизнес (заголовок X-As-Business, см. api()) */
 ROUTES.manage = async (view, [id, tab]) => {
   if (!S.meta.me || S.meta.me.role !== "owner") return go("#/admin", true);
   return ROUTES.cabinet(view, [tab], id);
@@ -11,7 +11,7 @@ ROUTES.manage = async (view, [id, tab]) => {
 
 ROUTES.cabinet = async (view, [tab], asId) => {
   const me = S.meta.me;
-  if (!me) { try { sessionStorage.setItem("sb_after", location.hash); } catch { /* не страшно */ } return go("#/login", true); }  // ссылка из письма: после входа — туда же
+  if (!me) { try { sessionStorage.setItem("sb_after", location.hash); } catch { /* не страшно */ } return go("#/login", true); }  // ссылка из письма: после входа – туда же
   if (me.role === "owner" && !asId) return go("#/admin", true);
   const d = await api("/api/cabinet"), b = d.business;
   const base = asId ? `manage/${asId}` : "cabinet";
@@ -19,14 +19,14 @@ ROUTES.cabinet = async (view, [tab], asId) => {
   if (b.suspended && !asId) tab = "billing";  // приостановлен: доступна только оплата (и поддержка в шапке)
   const fresh = d.bookings.filter(x => x.status === "new").length;
   const due = b.pay_due ? fmtDay(new Date(b.pay_due * 1000).toISOString().slice(0, 10)) : "";
-  const status = b.suspended ? `<p class="note bad">${esc(T(asId ? "Кабинет приостановлен: тариф не оплачен к сроку ({d}). Бизнеса нет в каталоге и акциях; владельцу доступна только «Оплата»." : "Кабинет приостановлен: тариф не оплачен к сроку ({d}). Карточка и акции скрыты из каталога. Оплатите тариф — всё вернётся сразу. Вопросы — в «Поддержку».", {d: due}))}</p>`
-    : b.status === "pending" ? `<p class="note">${esc(T("Карточка на проверке у команды Песочницы. Пока заполните её — после одобрения она появится в каталоге."))}</p>`
+  const status = b.suspended ? `<p class="note bad">${esc(T(asId ? "Кабинет приостановлен: тариф не оплачен к сроку ({d}). Бизнеса нет в каталоге и акциях; владельцу доступна только «Оплата»." : "Кабинет приостановлен: тариф не оплачен к сроку ({d}). Карточка и акции скрыты из каталога. Оплатите тариф – всё вернётся сразу. Вопросы – в «Поддержку».", {d: due}))}</p>`
+    : b.status === "pending" ? `<p class="note">${esc(T("Карточка на проверке у команды Песочницы. Пока заполните её – после одобрения она появится в каталоге."))}</p>`
     : b.status === "blocked" ? `<p class="note bad">${esc(T("Карточка заблокирована. Напишите в поддержку, чтобы разобраться."))}</p>`
     : b.paused ? `<p class="note">${esc(T("Карточка на паузе и скрыта из каталога. Включить её можно во вкладке «Карточка»."))}</p>`
-    : !b.short ? `<p class="note">${esc(T("Добро пожаловать! Заполните карточку — она появится в каталоге, как только вы напишете «Коротко — чем вы полезны». Потом добавьте акции во вкладке «Акции»."))}</p>` : "";
+    : !b.short ? `<p class="note">${esc(T("Добро пожаловать! Заполните карточку – она появится в каталоге, как только вы напишете «Коротко – чем вы полезны». Потом добавьте акции во вкладке «Акции»."))}</p>` : "";
   const plan = S.meta.plans.find(p => p.key === b.plan);
   view.innerHTML = `${backBar(asId ? "#/admin/businesses" : "#/")}${asId ? `<p class="note manage-note">${esc(T("Вы в кабинете «{b}» как команда Песочницы. Все изменения запишутся в его историю от вашего имени.", {b: b.name}))}
-      <a href="#/admin/businesses">${esc(T("← В Админку"))}</a></p>` : ""}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(asId ? b.email || "—" : me.email)}${plan ? ` · <span class="pill acc">${esc(T("Тариф «{p}»", {p: T(plan.name)}))}</span>` : ""}</p></div>
+      <a href="#/admin/businesses">${esc(T("← В Админку"))}</a></p>` : ""}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(asId ? b.email || "–" : me.email)}${plan ? ` · <span class="pill acc">${esc(T("Тариф «{p}»", {p: T(plan.name)}))}</span>` : ""}</p></div>
       <a class="btn ghost" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a></section>
     ${status ? `<div style="margin-bottom:16px">${status}</div>` : ""}
     ${b.suspended && !asId ? tabs(base, [["billing", T("Оплата")]], tab) : tabs(base, [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["team", T("Команда")], ["billing", T("Оплата")], ["invite", T("Приглашения")], ...(asId ? [] : [["account", T("Аккаунт")]])], tab)}
@@ -39,7 +39,7 @@ function cabCard(el, d) {
   const b = d.business;
   let color = b.color;
   el.innerHTML = `<form class="panel form" id="cf">
-    <div><h2>${esc(T("Как вас видят в каталоге"))}</h2><p class="lead small">${esc(T("Заполните главное: название, категорию, город и пару строк о себе. Остальное — по желанию."))}</p></div>
+    <div><h2>${esc(T("Как вас видят в каталоге"))}</h2><p class="lead small">${esc(T("Заполните главное: название, категорию, город и пару строк о себе. Остальное – по желанию."))}</p></div>
     <div class="logo-edit"><span id="lg">${logoHtml(b, "lg")}</span>
       <div class="row"><label class="btn ghost sm">${esc(T("Загрузить логотип"))}<input type="file" id="lf" accept="image/png,image/jpeg,image/webp" hidden></label>
         ${b.logo ? `<button type="button" class="btn ghost sm" id="ldel">${esc(T("Убрать"))}</button>` : ""}<small class="muted">${esc(T("PNG, JPG или WebP до 2 МБ, лучше квадрат"))}</small></div></div>
@@ -61,15 +61,15 @@ function cabCard(el, d) {
         <span class="muted small">${esc(d.places_limit ? T("По тарифу: до {n}", {n: d.places_limit}) : T("По тарифу: без ограничений"))}</span></div>
       <label class="ck"><input type="checkbox" name="online" ${b.online ? "checked" : ""}> <span><b>${esc(T("Работаем онлайн"))}</b><br><span class="muted small">${esc(T("Клиенты из любой страны: онлайн-занятия, консультации, приложение."))}</span></span></label>
     </div>
-    <label class="field"><span>${esc(T("Коротко — чем вы полезны"))}</span><input class="inp" name="short" value="${esc(b.short)}" maxlength="140" placeholder="${esc(T("Одна фраза для карточки в каталоге"))}"></label>
+    <label class="field"><span>${esc(T("Коротко – чем вы полезны"))}</span><input class="inp" name="short" value="${esc(b.short)}" maxlength="140" placeholder="${esc(T("Одна фраза для карточки в каталоге"))}"></label>
     <label class="field"><span>${esc(T("Подробно о вас"))}</span><textarea class="ta" name="about" maxlength="3000">${esc(b.about)}</textarea></label>
-    <p class="muted small" style="margin:-6px 0 0">${esc(T("Тексты карточки и акций показываются так, как вы их написали, — на любом языке сайта."))}</p>
+    <p class="muted small" style="margin:-6px 0 0">${esc(T("Тексты карточки и акций показываются так, как вы их написали, – на любом языке сайта."))}</p>
     <h3>${esc(T("Приложения и оплата"))}</h3>
     <div class="grid2">
       <label class="field"><span>${esc(T("Приложение в App Store"))}</span><input class="inp" name="ios_url" value="${esc(b.ios_url)}" placeholder="https://apps.apple.com/…"></label>
       <label class="field"><span>${esc(T("Приложение в Google Play"))}</span><input class="inp" name="android_url" value="${esc(b.android_url)}" placeholder="https://play.google.com/…"></label>
     </div>
-    <label class="field"><span>${esc(T("Ссылка на оплату"))}</span><input class="inp" name="pay_url" value="${esc(b.pay_url)}" placeholder="https://"><small>${esc(T("Если принимаете оплату онлайн (например, Stripe или PayPal), вставьте ссылку — на вашей странице появится кнопка «Оплатить». Деньги идут вам напрямую."))}</small></label>
+    <label class="field"><span>${esc(T("Ссылка на оплату"))}</span><input class="inp" name="pay_url" value="${esc(b.pay_url)}" placeholder="https://"><small>${esc(T("Если принимаете оплату онлайн (например, Stripe или PayPal), вставьте ссылку – на вашей странице появится кнопка «Оплатить». Деньги идут вам напрямую."))}</small></label>
     <div class="field"><span>${esc(T("Цвет страницы"))}</span><div class="colors" id="cl">${COLORS.map(c => `<button type="button" data-c="${c}" class="${c.toLowerCase() === color.toLowerCase() ? "on" : ""}" style="background:${c}" aria-label="${esc(T("Цвет {c}", {c}))}"></button>`).join("")}</div></div>
     <label class="ck"><input type="checkbox" name="booking_on" ${b.booking_on ? "checked" : ""}> <span><b>${esc(T("Принимать заявки на запись"))}</b><br><span class="muted small">${esc(T("Клиенты оставят имя и телефон, заявки появятся во вкладке «Заявки»."))}</span></span></label>
     <label class="ck"><input type="checkbox" name="paused" ${b.paused ? "checked" : ""}> <span><b>${esc(T("Поставить карточку на паузу"))}</b><br><span class="muted small">${esc(T("Скроем её из каталога, пока не снимете отметку."))}</span></span></label>
@@ -93,7 +93,7 @@ function cabCard(el, d) {
   $$("#cl button").forEach(x => x.onclick = () => { color = x.dataset.c; $$("#cl button").forEach(y => y.classList.toggle("on", y === x)); });
   $("#lf").onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    if (f.size > 2 * 1024 * 1024) return say($("#cm"), T("Картинка больше 2 МБ — уменьшите её"));
+    if (f.size > 2 * 1024 * 1024) return say($("#cm"), T("Картинка больше 2 МБ – уменьшите её"));
     try { await api("/api/cabinet/logo", f); toast(T("Логотип загружен")); render(); } catch (x) { say($("#cm"), x.message); }
   };
   if ($("#ldel")) $("#ldel").onclick = async () => { await del("/api/cabinet/logo"); render(); };
@@ -101,7 +101,7 @@ function cabCard(el, d) {
   $("#cvf").onchange = e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     if (!/^image\/(png|jpeg)$/.test(f.type)) return say($("#cm"), T("Обложка: только JPG или PNG"));
-    if (f.size > 2 * 1024 * 1024) return say($("#cm"), T("Картинка больше 2 МБ — уменьшите её"));
+    if (f.size > 2 * 1024 * 1024) return say($("#cm"), T("Картинка больше 2 МБ – уменьшите её"));
     const url = URL.createObjectURL(f), im = new Image();
     im.onload = async () => {
       URL.revokeObjectURL(url);
@@ -116,7 +116,7 @@ function cabCard(el, d) {
     body.locations = $$("#locs .loc").map(r => Object.fromEntries($$("[data-k]", r).map(i => [i.dataset.k, i.value.trim()])));
     return body;
   };
-  // «Сохранить» — только когда что-то изменили (сравниваем с тем, что сохранено)
+  // «Сохранить» – только когда что-то изменили (сравниваем с тем, что сохранено)
   let saved = JSON.stringify(collect());
   const dirty = () => { $("#csrow").hidden = JSON.stringify(collect()) === saved; };
   $("#cf").addEventListener("input", dirty); $("#cf").addEventListener("change", dirty); $("#cf").addEventListener("click", () => setTimeout(dirty));
@@ -131,7 +131,7 @@ function cabCard(el, d) {
 }
 
 function offerForm(o = {}) {
-  // под каждым полем — где и как оно видно на карточке акции (см. предпросмотр справа)
+  // под каждым полем – где и как оно видно на карточке акции (см. предпросмотр справа)
   const hint = t => `<small>${esc(T(t))}</small>`;
   return `<form class="form panel" data-id="${o.id || ""}"><button type="button" class="x-close" data-cancel aria-label="${esc(T("Закрыть"))}" title="${esc(T("Закрыть"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <h3>${esc(T(o.id ? "Изменить акцию" : "Новая акция"))}</h3>
@@ -140,9 +140,9 @@ function offerForm(o = {}) {
         <label class="btn ghost sm">${esc(T(o.image ? "Заменить картинку" : "Загрузить картинку"))}<input type="file" id="ofile" accept="image/png,image/jpeg" hidden></label>
         <button type="button" class="btn ghost sm" id="ofimg-del" ${o.image ? "" : "hidden"}>${esc(T("Убрать"))}</button></div>
       <input type="hidden" name="image" value="${esc(o.image ? o.image.split("/").pop() : "")}">
-      ${hint("JPG или PNG, ровно 1280 × 720 пикселей (16:9), до 2 МБ. Показывается целиком вверху карточки. Если на картинке уже есть вся информация об акции — заголовок можно не заполнять.")}</div>
+      ${hint("JPG или PNG, ровно 1280 × 720 пикселей (16:9), до 2 МБ. Показывается целиком вверху карточки. Если на картинке уже есть вся информация об акции – заголовок можно не заполнять.")}</div>
     <div class="grid2"><label class="field"><span>${esc(T("Заголовок"))}</span><input class="inp" name="title" value="${esc(o.title)}" maxlength="80" ${o.image ? "" : "required"} placeholder="${esc(T("Например: Первое занятие бесплатно"))}">
-        ${hint("Первая строка карточки, крупно и жирным. Что получает клиент — без цифр скидки, они в соседнем поле.")}</label>
+        ${hint("Первая строка карточки, крупно и жирным. Что получает клиент – без цифр скидки, они в соседнем поле.")}</label>
       <label class="field"><span>${esc(T("Цена или скидка"))}</span><input class="inp" name="price" value="${esc(o.price)}" maxlength="40" placeholder="${esc(T("−20%, 15 €, 2 по цене 1"))}">
         ${hint("Яркая плашка справа от заголовка. Коротко, в 1–3 слова: −20%, 15 €, 1+1.")}</label></div>
     <label class="field"><span>${esc(T("Условия"))}</span><textarea class="ta" name="text" maxlength="600" style="min-height:70px" placeholder="${esc(T("Для кого, когда и как получить"))}">${esc(o.text)}</textarea>
@@ -155,7 +155,7 @@ function offerForm(o = {}) {
 
 function cabOffers(el, d) {
   // статус словами + переключатель «Показывать»: одно нажатие, без формы
-  const state = o => o.hidden ? `<span class="pill bad">${esc(T("Скрыта командой"))}</span>` : o.expired ? `<span class="pill">${esc(T("Закончилась — продлите дату"))}</span>`
+  const state = o => o.hidden ? `<span class="pill bad">${esc(T("Скрыта командой"))}</span>` : o.expired ? `<span class="pill">${esc(T("Закончилась – продлите дату"))}</span>`
     : o.active ? `<span class="pill ok">${esc(T("Видна в каталоге"))}</span>` : `<span class="pill">${esc(T("Выключена"))}</span>`;
   const rowHtml = o => `<div class="item offer-row${o.active && !o.hidden && !o.expired ? "" : " off"}" data-id="${o.id}">
       <label class="switch" title="${esc(T(o.active ? "Выключить акцию" : "Включить акцию"))}"><input type="checkbox" role="switch" data-act ${o.active ? "checked" : ""} ${o.hidden ? "disabled" : ""}
@@ -167,7 +167,7 @@ function cabOffers(el, d) {
         <br><span class="pill acc">${esc(T("Видно сейчас: {n} из {m} по тарифу", {n: d.offers.filter(x => x.active && !x.hidden && !x.expired).length, m: d.offer_limit}))}</span></p>
       <button class="btn" id="add">+ ${esc(T("Добавить акцию"))}</button></div><div id="of"></div>
     <div class="list">${d.offers.map(rowHtml).join("")
-      || `<div class="empty"><h3>${esc(T("Акций пока нет"))}</h3><p>${esc(T("Добавьте первое предложение — оно появится на вашей странице и в ленте."))}</p></div>`}</div>`;
+      || `<div class="empty"><h3>${esc(T("Акций пока нет"))}</h3><p>${esc(T("Добавьте первое предложение – оно появится на вашей странице и в ленте."))}</p></div>`}</div>`;
   const open = o => {
     $("#of").innerHTML = `<div class="of-wrap">${offerForm(o)}<aside class="of-prev">
       <div class="seg" id="pv">${[["feed", "Лента «Акции»"], ["catalog", "Каталог"], ["page", "Ваша страница"]].map(([k, n], i) => `<button type="button" data-v="${k}" class="${i ? "" : "on"}">${esc(T(n))}</button>`).join("")}</div>
@@ -182,12 +182,12 @@ function cabOffers(el, d) {
       const offer = {title: fd.get("title") || (img ? "" : T("Заголовок акции")), price: fd.get("price"), text: fd.get("text"), until: fd.get("until"),
         image: img ? (o && o.image && o.image.endsWith(img) ? o.image : "/files/" + img) : "",
         slug: b.slug, logo: b.logo, color: b.color, biz: b.name, city: b.city, places: b.places, online: b.online};
-      const hint = {feed: "Так акция выглядит в ленте «Акции» — там все акции всех бизнесов.", catalog: "В каталоге — карточка вашего бизнеса; акции видны как счётчик, сами — по нажатию.",
+      const hint = {feed: "Так акция выглядит в ленте «Акции» – там все акции всех бизнесов.", catalog: "В каталоге – карточка вашего бизнеса; акции видны как счётчик, сами – по нажатию.",
         page: "Так акция выглядит в блоке «Акции» на вашей странице."}[pv];
       $("#pvh").textContent = T(hint);
       $("#ofp").innerHTML = (pv === "catalog" ? `<div class="cards one">${bizCard({...b, offers: others + (on && !expired ? 1 : 0), rating: {avg: d.rating.avg, count: d.rating.count}})}</div>`
         : pv === "page" ? `<div class="offers one">${offerCard(offer, false)}</div>` : `<div class="offers one">${offerCard(offer)}</div>`)
-        + (on ? expired ? `<p class="muted small" style="margin:8px 0 0">${esc(T("Срок закончился — покупатели её не увидят"))}</p>` : "" : `<p class="muted small" style="margin:8px 0 0">${esc(T("Выключена — покупатели её не увидят"))}</p>`);
+        + (on ? expired ? `<p class="muted small" style="margin:8px 0 0">${esc(T("Срок закончился – покупатели её не увидят"))}</p>` : "" : `<p class="muted small" style="margin:8px 0 0">${esc(T("Выключена – покупатели её не увидят"))}</p>`);
       $$("#ofp a").forEach(x => x.onclick = e => e.preventDefault());
     };
     // картинка акции: проверка формата и размера ещё до отправки (сервер проверит повторно)
@@ -195,7 +195,7 @@ function cabOffers(el, d) {
       const file = e.target.files[0]; e.target.value = ""; if (!file) return;
       const msg = $(".msg", f);
       if (!/^image\/(png|jpeg)$/.test(file.type)) return say(msg, T("Картинка акции: только JPG или PNG"));
-      if (file.size > 2 * 1024 * 1024) return say(msg, T("Картинка больше 2 МБ — уменьшите её"));
+      if (file.size > 2 * 1024 * 1024) return say(msg, T("Картинка больше 2 МБ – уменьшите её"));
       const url = URL.createObjectURL(file), im = new Image();
       im.onload = async () => {
         if (im.naturalWidth !== 1280 || im.naturalHeight !== 720) { URL.revokeObjectURL(url); return say(msg, T("Нужен размер ровно 1280 × 720 пикселей, а у этой картинки {w} × {h}", {w: im.naturalWidth, h: im.naturalHeight})); }
@@ -228,7 +228,7 @@ function cabOffers(el, d) {
       const on = e.target.checked;
       try {
         await put(`/api/cabinet/offers/${o.id}/active`, {active: on}); o.active = on;
-        toast(T(on ? (o.expired ? "Включена, но срок закончился — измените дату" : "Акция включена") : "Акция выключена"));
+        toast(T(on ? (o.expired ? "Включена, но срок закончился – измените дату" : "Акция включена") : "Акция выключена"));
         const was = !!$(".bsel input", row)?.checked;
         row.outerHTML = rowHtml(o); const nr = $(`.item[data-id="${o.id}"]`, el); wire(nr);  // перерисовать только эту строку
         nr.insertAdjacentHTML("afterbegin", `<label class="bsel"><input type="checkbox" aria-label="${esc(T("Выбрать"))}" ${was ? "checked" : ""}></label>`);
@@ -242,7 +242,7 @@ function cabOffers(el, d) {
 }
 
 function cabBookings(el, d) {
-  if (!d.business.booking_on) el.innerHTML = `<p class="note" style="margin-bottom:12px">${esc(T("Запись выключена — включите её во вкладке «Карточка», чтобы клиенты могли оставлять заявки."))}</p>`;
+  if (!d.business.booking_on) el.innerHTML = `<p class="note" style="margin-bottom:12px">${esc(T("Запись выключена – включите её во вкладке «Карточка», чтобы клиенты могли оставлять заявки."))}</p>`;
   el.insertAdjacentHTML("beforeend", `<div class="list">${d.bookings.map(k => `<div class="item" data-id="${k.id}">
       <div><b>${esc(k.name)}</b> · <a class="tel" href="${esc(telHref(k.phone))}">${esc(k.phone)}</a>
         <p class="muted small">${esc(fmtDate(k.created))}${k.offer ? " · " + esc(T("по акции «{t}»", {t: k.offer})) : ""}</p>
@@ -261,7 +261,7 @@ function cabReviews(el, d) {
   el.innerHTML = `<section class="panel"><h2>${esc(T("Ваш рейтинг"))}</h2>
       ${r.count ? `<p class="rate" style="margin-top:8px">${stars(r.avg, "lg")} <b style="font-size:1.3rem">${fmtAvg(r.avg)}</b> <span class="muted">· ${r.count} ${esc(reviewsWord(r.count))}</span></p>`
         : `<p class="muted">${esc(T("Пока нет отзывов. Попросите довольных клиентов оценить вас на вашей странице."))}</p>`}
-      <p class="muted small" style="margin:8px 0 0">${esc(T("Отзывы оставляют покупатели, удалить их нельзя. Если отзыв нарушает правила — напишите в поддержку."))}</p></section>
+      <p class="muted small" style="margin:8px 0 0">${esc(T("Отзывы оставляют покупатели, удалить их нельзя. Если отзыв нарушает правила – напишите в поддержку."))}</p></section>
     <div class="list" style="margin-top:16px">${d.reviews.map(v => `<div class="item"><div><b>${esc(v.name)}</b> ${stars(v.stars, "sm")} ${v.hidden ? `<span class="pill bad">${esc(T("скрыт командой"))}</span>` : ""}
       ${v.text ? `<p>${esc(v.text)}</p>` : ""}<p class="muted small">${esc(fmtDate(v.updated))}</p></div></div>`).join("")}</div>`;
 }
@@ -273,7 +273,7 @@ function cabInvite(el, d) {
       <p class="muted small" style="margin:8px 0 0">${esc(T("Ваш код:"))} <b>${esc(b.ref_code)}</b></p></section>
     <section class="panel"><h2>${esc(T("Присоединились по вашей ссылке: {n}", {n: d.invited.length}))}</h2>
       <div class="list" style="margin-top:12px">${d.invited.map(x => `<div class="item"><div><b>${esc(x.name)}</b><p class="muted small">${esc(fmtDate(x.created))}</p></div>
-        <span class="pill ${st[x.status][0]}">${esc(T(st[x.status][1]))}</span></div>`).join("") || `<p class="muted" style="margin:0">${esc(T("Пока никого — отправьте ссылку знакомым владельцам приложений."))}</p>`}</div></section>`;
+        <span class="pill ${st[x.status][0]}">${esc(T(st[x.status][1]))}</span></div>`).join("") || `<p class="muted" style="margin:0">${esc(T("Пока никого – отправьте ссылку знакомым владельцам приложений."))}</p>`}</div></section>`;
   $("#rc").onclick = () => copy(b.ref_link, $("#rl"));
 }
 
@@ -303,26 +303,26 @@ async function cabBilling(el, d, tries = 0) {
   const st = PAY_ST[s.status] || ["", "Не оплачено"];
   const asTeam = location.hash.match(/^#\/manage\/(\d+)/)?.[1];
   const iso = ts => { const x = new Date(ts * 1000); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
-  const dueVal = s.pay_due ? iso(s.pay_due) : iso(Date.now() / 1000 + 7 * 86400);  // суперадмин в кабинете бизнеса — может сменить тариф здесь же
+  const dueVal = s.pay_due ? iso(s.pay_due) : iso(Date.now() / 1000 + 7 * 86400);  // суперадмин в кабинете бизнеса – может сменить тариф здесь же
   const money = n => T("{n} €/мес", {n: n.toLocaleString(LANG)});
   el.innerHTML = `<section class="panel" style="max-width:760px"><h2>${esc(T("Оплата тарифа"))}</h2>
-    ${s.enabled && s.test ? `<p class="note warn-note small"><b>${esc(T("Тестовый режим — деньги не списываются."))}</b> ${esc(T("Для проверки используйте карту 4242 4242 4242 4242, любой будущий срок и любой CVC."))}</p>` : ""}
+    ${s.enabled && s.test ? `<p class="note warn-note small"><b>${esc(T("Тестовый режим – деньги не списываются."))}</b> ${esc(T("Для проверки используйте карту 4242 4242 4242 4242, любой будущий срок и любой CVC."))}</p>` : ""}
     <div class="item" style="margin-top:12px"><div><b>${esc(T("Тариф «{p}»", {p: T(s.plan_name)}))}</b> <span class="muted">· ${esc(s.price ? money(s.price) : T("без оплаты"))}</span>
       ${s.price ? `<p class="small" style="margin:6px 0 0"><span class="pill ${st[0]}">${esc(T(st[1]))}</span>
         ${!live && s.pay_due ? ` <span class="${s.suspended ? "bad-text" : "muted"}">${esc(T(s.suspended ? "Срок оплаты прошёл {d}" : "Оплатить до {d}", {d: fmtDay(new Date(s.pay_due * 1000).toISOString().slice(0, 10))}))}</span>` : ""}
-        ${live && s.paid_until ? ` <span class="muted">${esc(T(s.status === "past_due" ? "Stripe повторит списание; обновите карту в «Управлять оплатой»" : "Следующее списание {d} — автоматически", {d: fmtDay(new Date(s.paid_until * 1000).toISOString().slice(0, 10))}))}</span>` : ""}</p>` : ""}</div></div>
+        ${live && s.paid_until ? ` <span class="muted">${esc(T(s.status === "past_due" ? "Stripe повторит списание; обновите карту в «Управлять оплатой»" : "Следующее списание {d} – автоматически", {d: fmtDay(new Date(s.paid_until * 1000).toISOString().slice(0, 10))}))}</span>` : ""}</p>` : ""}</div></div>
     ${asTeam ? `<form class="row team-plan" id="tplan" style="margin-top:12px"><label class="plan-sel">${esc(T("Тариф (меняет команда)"))}
-        <select class="sel sm" name="plan">${S.meta.plans.map(p => `<option value="${esc(p.key)}" ${p.key === s.plan ? "selected" : ""}>${esc(T(p.name))} — ${esc(p.price ? money(p.price) : T("без оплаты"))}</option>`).join("")}</select></label>
+        <select class="sel sm" name="plan">${S.meta.plans.map(p => `<option value="${esc(p.key)}" ${p.key === s.plan ? "selected" : ""}>${esc(T(p.name))} – ${esc(p.price ? money(p.price) : T("без оплаты"))}</option>`).join("")}</select></label>
         <label class="plan-sel">${esc(T("Оплатить до"))} <input class="inp sm" type="date" name="pay_due" value="${esc(dueVal)}"></label>
         <button class="btn ghost sm">${esc(T("Сохранить"))}</button></form>
-        <p class="muted small" style="margin:4px 0 0">${esc(T("Срок нужен для платного тарифа: не оплатят к концу этого дня — кабинет приостановится, бизнес пропадёт из каталога и акций. Владельцу уходит письмо."))}</p>` : ""}
-    ${live && s.paid_plan && s.paid_plan !== s.plan ? `<p class="note small" style="margin-top:10px">${esc(T("Команда назначила другой тариф, а подписка оформлена на прежний. Напишите нам — поможем перейти без двойной оплаты."))}</p>` : ""}
-    ${justPaid && !live ? `<p class="note small" style="margin-top:10px" id="bwait">${esc(T(tries < 10 ? "Оплата прошла — ждём подтверждение от Stripe, обычно несколько секунд…" : "Подтверждение от Stripe ещё не пришло. Обновите страницу через минуту; если статус не сменится — напишите в поддержку."))}</p>` : ""}
+        <p class="muted small" style="margin:4px 0 0">${esc(T("Срок нужен для платного тарифа: не оплатят к концу этого дня – кабинет приостановится, бизнес пропадёт из каталога и акций. Владельцу уходит письмо."))}</p>` : ""}
+    ${live && s.paid_plan && s.paid_plan !== s.plan ? `<p class="note small" style="margin-top:10px">${esc(T("Команда назначила другой тариф, а подписка оформлена на прежний. Напишите нам – поможем перейти без двойной оплаты."))}</p>` : ""}
+    ${justPaid && !live ? `<p class="note small" style="margin-top:10px" id="bwait">${esc(T(tries < 10 ? "Оплата прошла – ждём подтверждение от Stripe, обычно несколько секунд…" : "Подтверждение от Stripe ещё не пришло. Обновите страницу через минуту; если статус не сменится – напишите в поддержку."))}</p>` : ""}
     ${!s.enabled ? `<p class="muted small" style="margin-top:10px">${esc(T("Оплата картой скоро появится. Пока тариф подключает команда Песочницы."))}</p>` : `
     <div class="row" style="margin-top:14px">
-      ${s.price && !live ? `<button class="btn" id="bpay">${esc(T("Оплатить — {m}", {m: money(s.price)}))}</button>` : ""}
+      ${s.price && !live ? `<button class="btn" id="bpay">${esc(T("Оплатить – {m}", {m: money(s.price)}))}</button>` : ""}
       ${s.has_customer ? `<button class="btn ghost" id="bportal">${esc(T("Управлять оплатой"))}</button>` : ""}</div>
-    <p class="muted small" style="margin:10px 0 0">${esc(T(asTeam ? "Оплата и данные карты — на защищённой странице Stripe; мы карту не видим. В «Управлять оплатой» — смена карты, счета и отмена подписки (действует до конца оплаченного месяца). При смене тарифа владельцу уходит письмо." : "Оплата и данные карты — на защищённой странице Stripe; мы карту не видим. В «Управлять оплатой» — смена карты, счета и отмена подписки (действует до конца оплаченного месяца). Сменить тариф — напишите команде."))}</p>`}
+    <p class="muted small" style="margin:10px 0 0">${esc(T(asTeam ? "Оплата и данные карты – на защищённой странице Stripe; мы карту не видим. В «Управлять оплатой» – смена карты, счета и отмена подписки (действует до конца оплаченного месяца). При смене тарифа владельцу уходит письмо." : "Оплата и данные карты – на защищённой странице Stripe; мы карту не видим. В «Управлять оплатой» – смена карты, счета и отмена подписки (действует до конца оплаченного месяца). Сменить тариф – напишите команде."))}</p>`}
     <p class="msg" id="bm"></p></section>`;
   const go2 = (path, btn) => busy(btn, async () => {
     try { location.href = (await api(path, {back})).url; } catch (x) { say($("#bm"), x.message); }
@@ -333,7 +333,7 @@ async function cabBilling(el, d, tries = 0) {
     const body = paid && !live ? {plan, pay_due: e.target.pay_due.value} : {plan};
     if (plan === s.plan && (!body.pay_due || (s.pay_due && body.pay_due === iso(s.pay_due)))) return;
     busy($("#tplan button"), async () => {
-      try { await put(`/api/admin/businesses/${asTeam}`, body); toast(T("Сохранено — владельцу отправлено письмо")); render(); }
+      try { await put(`/api/admin/businesses/${asTeam}`, body); toast(T("Сохранено – владельцу отправлено письмо")); render(); }
       catch (x) { say($("#bm"), x.message); }
     });
   };
@@ -357,28 +357,28 @@ async function cabStats(el, d, p = PERIOD) {
       <p class="muted" style="margin:0">${esc(T("Сколько людей открыли вашу страницу и что нажали. Свои просмотры не считаются."))}</p>
       ${periodBar(p, st)}</div>
     <div class="kpis stats-kpis">${k(t.view, "Просмотров страницы", "Один человек считается один раз в день")}${k(clicks, "Нажатий на контакты и ссылки")}${k(t.booking, "Заявок на запись")}
-      ${k(conv == null ? "—" : conv + "%", "Сделали действие после просмотра", "Нажатия и заявки, делённые на просмотры")}${k(t.reviews, "Новых отзывов")}${k(st.rating.avg ? fmtAvg(st.rating.avg) + " ★" : "—", "Рейтинг")}</div>
+      ${k(conv == null ? "–" : conv + "%", "Сделали действие после просмотра", "Нажатия и заявки, делённые на просмотры")}${k(t.reviews, "Новых отзывов")}${k(st.rating.avg ? fmtAvg(st.rating.avg) + " ★" : "–", "Рейтинг")}</div>
     <section class="panel"><h3>${esc(T("Просмотры по дням"))}</h3>
       ${t.view ? `<div class="vbars" role="img" aria-label="${esc(T("Просмотры по дням"))}">${bars}</div>${ticks}`
-        : `<p class="muted" style="margin:8px 0 0">${esc(T("Пока просмотров нет. Поделитесь ссылкой на свою страницу — данные появятся здесь."))}</p>`}</section>
+        : `<p class="muted" style="margin:8px 0 0">${esc(T("Пока просмотров нет. Поделитесь ссылкой на свою страницу – данные появятся здесь."))}</p>`}</section>
     <section class="panel" style="margin-top:12px"><h3>${esc(T("Что нажимали"))}</h3>
       <div class="hbars">${STAT_KINDS.map(([key, label]) => `<div class="hb"><span>${esc(T(label))}</span><span class="bar-wrap"><i style="width:${clicks ? Math.round(t[key] / Math.max(...STAT_KINDS.map(([x]) => t[x])) * 100) : 0}%"></i></span><b>${t[key]}</b></div>`).join("")}</div></section>`;
   periodWire(el, p, np => cabStats(el, d, np));
 }
 
 /* Команда: партнёры по бизнесу со своим входом. Управляют кабинетом наравне; добавляет и удаляет только основной владелец.
-   Все их действия — в истории бизнеса с их именем */
+   Все их действия – в истории бизнеса с их именем */
 async function cabTeam(el) {
   const t = await api("/api/cabinet/team");
   el.innerHTML = `<section class="panel" style="max-width:760px"><h2>${esc(T("Команда кабинета"))}</h2>
-      <p class="lead small">${esc(T("Добавьте партнёров по бизнесу — у каждого свой вход (почта, пароль и код из письма). Они ведут карточку, акции и заявки; добавлять и удалять людей может только основной владелец."))}</p>
+      <p class="lead small">${esc(T("Добавьте партнёров по бизнесу – у каждого свой вход (почта, пароль и код из письма). Они ведут карточку, акции и заявки; добавлять и удалять людей может только основной владелец."))}</p>
       <p><span class="pill acc">${esc(T("Аккаунтов: {n} из {m} по тарифу", {n: t.items.length, m: t.limit}))}</span></p>
       <div class="list" style="margin-top:10px">${t.items.map(m => `<div class="item" data-id="${m.id}"><div><b>${esc(m.name)}</b> ${m.main ? `<span class="pill">${esc(T("основной"))}</span>` : `<span class="pill">${esc(T("партнёр"))}</span>`}
           <p class="muted small">${esc(m.email)} · ${esc(m.last_login ? T("вход {d}", {d: fmtDate(m.last_login)}) : m.has_pw ? T("ещё не входил(а)") : T("ждём, когда задаст пароль"))}</p></div>
           ${t.can_edit && !m.main ? `<button class="btn danger sm" data-rm>${esc(T("Удалить"))}</button>` : ""}</div>`).join("")}</div>
       ${t.can_edit ? (t.items.length < t.limit ? `<form class="form" id="tf" style="margin-top:14px"><h3>${esc(T("Добавить партнёра"))}</h3>
           <div class="grid2"><label class="field"><span>${esc(T("Имя"))}</span><input class="inp" name="name" required maxlength="60"></label>
-            <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" required><small>${esc(T("Придёт письмо со ссылкой — партнёр сам задаст пароль"))}</small></label></div>
+            <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" required><small>${esc(T("Придёт письмо со ссылкой – партнёр сам задаст пароль"))}</small></label></div>
           <p class="msg" id="tm"></p><div class="row"><button class="btn">${esc(T("Добавить и отправить письмо"))}</button></div></form>`
         : `<p class="note small" style="margin-top:12px">${esc(T("По тарифу больше аккаунтов добавить нельзя. Удалите кого-то или обсудите тариф с командой Песочницы."))}</p>`) : ""}
       <div id="tres"></div></section>`;
@@ -388,7 +388,7 @@ async function cabTeam(el) {
       try {
         const r = await api("/api/cabinet/team", Object.fromEntries(new FormData(e.target)));
         toast(T("Партнёр добавлен, письмо отправлено")); await cabTeam(el);
-        $("#tres").innerHTML = `<div class="ok-note"><p class="small" style="margin:0 0 6px">${esc(T("Если письмо не дойдёт — перешлите ссылку сами (действует 7 дней):"))}</p><div class="copy"><input class="inp" value="${esc(r.link)}" readonly><button type="button" class="btn sm">${esc(T("Скопировать"))}</button></div></div>`;
+        $("#tres").innerHTML = `<div class="ok-note"><p class="small" style="margin:0 0 6px">${esc(T("Если письмо не дойдёт – перешлите ссылку сами (действует 7 дней):"))}</p><div class="copy"><input class="inp" value="${esc(r.link)}" readonly><button type="button" class="btn sm">${esc(T("Скопировать"))}</button></div></div>`;
         $("#tres .copy button").onclick = () => copy(r.link, $("#tres .copy input"));
       } catch (x) { say($("#tm"), x.message); }
     });

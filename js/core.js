@@ -1,4 +1,4 @@
-/* Песочница: общие помощники — язык, запросы к API, маршруты по #, шапка, окно поддержки. */
+/* Песочница: общие помощники – язык, запросы к API, маршруты по #, шапка, окно поддержки. */
 "use strict";
 const API = location.hostname === "sandbox.tynkstudio.dev" ? "https://sandbox-api.tynkstudio.dev" : `http://127.0.0.1:8097`;
 const $ = (s, el = document) => el.querySelector(s);
@@ -6,7 +6,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
 const S = {meta: null};
 /* палитра (выбор на #/themes): ставим до отрисовки, чтобы не мигало */
-try { const p = localStorage.getItem("sb_palette"); if (p && p !== "dusk") document.documentElement.dataset.palette = p; } catch { /* по умолчанию — «Сумерки» */ }
+try { const p = localStorage.getItem("sb_palette"); if (p && p !== "dusk") document.documentElement.dataset.palette = p; } catch { /* по умолчанию – «Сумерки» */ }
 /* светлая/тёмная тема: выбор человека (кнопка в шапке) → настройка системы */
 const DARK_OS = matchMedia("(prefers-color-scheme: dark)");
 const isDark = () => (document.documentElement.dataset.theme || (DARK_OS.matches ? "dark" : "light")) === "dark";
@@ -17,7 +17,7 @@ function setTheme(t) {
 }
 try { const t = localStorage.getItem("sb_theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch { /* как в системе */ }
 
-/* язык: выбор человека (localStorage) → язык браузера; тексты — по-русски в коде, перевод в en.js */
+/* язык: выбор человека (localStorage) → язык браузера; тексты – по-русски в коде, перевод в en.js */
 let LANG = (() => {
   try { const s = localStorage.getItem("sb_lang"); if (s === "ru" || s === "en") return s; } catch { /* приватный режим */ }
   return /^(ru|uk|be|kk)/i.test(navigator.language || "") ? "ru" : "en";
@@ -42,8 +42,8 @@ function setLang(l) {
   view.style.minHeight = view.offsetHeight + "px";
   render().finally(() => { view.style.minHeight = ""; scrollTo(0, y); });
 }
-/* тексты в index.html: data-t — текст элемента, data-t-title — подсказка */
-/* страны: название на языке страницы даёт браузер, флаг — из двух букв кода */
+/* тексты в index.html: data-t – текст элемента, data-t-title – подсказка */
+/* страны: название на языке страницы даёт браузер, флаг – из двух букв кода */
 function countryName(cc) { try { return new Intl.DisplayNames([LANG], {type: "region"}).of(cc) || cc; } catch { return cc; } }
 const flag = cc => /^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map(ch => 0x1F1A5 + ch.charCodeAt(0))) : "";
 const countriesSorted = codes => [...codes].sort((a, b) => countryName(a).localeCompare(countryName(b), LANG));
@@ -61,7 +61,7 @@ function applyStatic() {
   $$("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l === LANG));
 }
 const LOCALE = () => LANG === "en" ? "en-GB" : "ru-RU";
-/* формы слов: ru — [1, 2–4, 5+], en — [1, много] */
+/* формы слов: ru – [1, 2–4, 5+], en – [1, много] */
 function plural(n, ru, en) {
   if (LANG === "en") return n === 1 ? en[0] : en[1];
   const m = n % 10, h = n % 100;
@@ -70,7 +70,7 @@ function plural(n, ru, en) {
 
 async function api(path, body, method) {
   const opt = {method: method || (body === undefined ? "GET" : "POST"), credentials: "include", headers: {"X-Sandbox": "1", "X-Lang": LANG}};
-  const mg = location.hash.match(/^#\/manage\/(\d+)/); if (mg) opt.headers["X-As-Business"] = mg[1];  // команда в кабинете бизнеса  // X-Lang — сервер отдаёт тексты бизнеса на языке страницы, если есть перевод
+  const mg = location.hash.match(/^#\/manage\/(\d+)/); if (mg) opt.headers["X-As-Business"] = mg[1];  // команда в кабинете бизнеса  // X-Lang – сервер отдаёт тексты бизнеса на языке страницы, если есть перевод
   if (body instanceof Blob) { opt.body = body; opt.headers["Content-Type"] = body.type || "application/octet-stream"; }
   else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
   let r;
@@ -81,7 +81,7 @@ async function api(path, body, method) {
   return d;
 }
 /* мультивыбор в списках: галочка у каждой строки (.item[data-id]), «Выбрать все» и действия к выбранным.
-   actions: [{label, danger, confirm: n => текст подтверждения, run: id => Promise}]. Строки ищутся при каждом действии — список можно перерисовывать */
+   actions: [{label, danger, confirm: n => текст подтверждения, run: id => Promise}]. Строки ищутся при каждом действии – список можно перерисовывать */
 function bulk(list, actions) {
   if (!list) return;
   const rows = () => $$(".item[data-id]", list);
@@ -116,7 +116,7 @@ function bulk(list, actions) {
   upd();
 }
 
-/* аналитика: счётчик события на странице бизнеса (без личных данных); keepalive — успевает уйти при переходе по ссылке */
+/* аналитика: счётчик события на странице бизнеса (без личных данных); keepalive – успевает уйти при переходе по ссылке */
 function track(slug, kind, extra = {}) {
   try { fetch(API + "/api/track", {method: "POST", credentials: "include", keepalive: true,
     headers: {"X-Sandbox": "1", "Content-Type": "application/json"}, body: JSON.stringify({slug, kind, ...extra})}).catch(() => {}); } catch { /* не мешаем странице */ }
@@ -132,7 +132,7 @@ function say(el, text, ok) { if (el) { el.textContent = text || ""; el.classList
 async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; } }
 async function copy(text, input) {
   try { await navigator.clipboard.writeText(text); toast(T("Скопировано")); }
-  catch { if (input) { input.focus(); input.select(); } toast(T("Выделено — скопируйте сочетанием ⌘C / Ctrl+C")); }
+  catch { if (input) { input.focus(); input.select(); } toast(T("Выделено – скопируйте сочетанием ⌘C / Ctrl+C")); }
 }
 const fileUrl = p => p ? API + p : "";
 const initials = n => esc((String(n || "?").trim()[0] || "?").toUpperCase());
@@ -141,22 +141,22 @@ const logoHtml = (b, cls = "") => b.logo ? `<img class="logo ${cls}" src="${esc(
 const fmtDate = ts => new Date(ts * 1000).toLocaleString(LOCALE(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
 const fmtDay = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString(LOCALE(), {day: "numeric", month: "long"}) : "";
 /* Период аналитики (общий для кабинета и Админки): 7/30/90 дней, «Всё время» (days=0) или свой диапазон дат.
-   p = {days} или {from, to}; r — ответ сервера с фактическими from/to */
-/* тариф: лимиты и описание строками (пометка «— скоро» — для того, чего ещё нет) */
+   p = {days} или {from, to}; r – ответ сервера с фактическими from/to */
+/* тариф: лимиты и описание строками (пометка «– скоро» – для того, чего ещё нет) */
 function planFacts(p) {
   const lines = [T("До {n} {w} одновременно", {n: p.offers, w: plural(p.offers, ["акции", "акций", "акций"], ["offer", "offers"])}),
     p.places ? T("Адресов: до {n}", {n: p.places}) : T("Адресов: без ограничений"), T("Аккаунтов: до {n}", {n: p.accounts}), ...p.features.map(f => T(f))];
   return lines.map(x => `<span class="lim">${esc(x)}</span>`).join("");
 }
-let PERIOD = {days: 30};  // последний выбранный период — переживает смену языка и перерисовку
+let PERIOD = {days: 30};  // последний выбранный период – переживает смену языка и перерисовку
 const periodQ = p => p.from ? `from=${p.from}&to=${p.to}` : `days=${p.days}`;
 const periodBar = (p, r) => {
   const opts = [...[7, 30, 90].map(n => [n, T("{n} дней", {n})]), [0, T("Всё время")]];
   return `<div class="period"><div class="seg">${opts.map(([n, l]) => `<button type="button" data-d="${n}" class="${!p.from && !p.own && p.days === n ? "on" : ""}">${esc(l)}</button>`).join("")}
       <button type="button" data-own class="${p.from || p.own ? "on" : ""}">${esc(T("Свой"))}</button></div>
-    ${p.from || p.own ? `<form class="period-own"><input class="inp" type="date" name="from" value="${esc(r.from)}" max="${esc(r.to)}" required><span>—</span>
+    ${p.from || p.own ? `<form class="period-own"><input class="inp" type="date" name="from" value="${esc(r.from)}" max="${esc(r.to)}" required><span>–</span>
       <input class="inp" type="date" name="to" value="${esc(r.to)}" required><button class="btn sm">${esc(T("Показать"))}</button></form>`
-      : `<small class="muted">${esc(fmtDay(r.from))} — ${esc(fmtDay(r.to))}</small>`}</div>`;
+      : `<small class="muted">${esc(fmtDay(r.from))} – ${esc(fmtDay(r.to))}</small>`}</div>`;
 };
 function periodWire(root, p, load) {
   PERIOD = p;
@@ -168,7 +168,7 @@ function periodWire(root, p, load) {
 }
 const telHref = t => "tel:" + String(t).replace(/[^\d+]/g, "");
 const catName = c => T(c);
-/* звёзды как на Amazon: серые ★★★★★, поверх — жёлтые по доле средней оценки */
+/* звёзды как на Amazon: серые ★★★★★, поверх – жёлтые по доле средней оценки */
 const fmtAvg = a => a == null ? "" : Number(a).toLocaleString(LOCALE(), {minimumFractionDigits: 1, maximumFractionDigits: 1});
 function stars(avg, cls = "") {
   const pct = Math.max(0, Math.min(100, (avg || 0) / 5 * 100));
@@ -186,7 +186,7 @@ function afterAuth(role) {
   } else go(homeFor(role), true);
 }
 function takeReturn(fallback) { let h = ""; try { h = sessionStorage.getItem("sb_after") || ""; sessionStorage.removeItem("sb_after"); } catch { /* нет */ } return h || fallback; }
-const homeFor = role => role === "owner" ? "#/admin" : role === "business" ? (h => h.startsWith("#/cabinet") ? h : "#/cabinet")(takeReturn("")) : takeReturn("#/");  // бизнес из письма — сразу на нужную вкладку кабинета  // категории хранятся по-русски, показываем на языке страницы
+const homeFor = role => role === "owner" ? "#/admin" : role === "business" ? (h => h.startsWith("#/cabinet") ? h : "#/cabinet")(takeReturn("")) : takeReturn("#/");  // бизнес из письма – сразу на нужную вкладку кабинета  // категории хранятся по-русски, показываем на языке страницы
 
 /* маршруты: #/, #/offers, #/b/slug, #/login, #/join[/КОД], #/reset/ТОКЕН, #/cabinet[/вкладка], #/admin[/вкладка] */
 const ROUTES = {};
@@ -195,7 +195,7 @@ async function render() {
   const name = parts[0] || "catalog";
   $$("#nav a").forEach(a => a.classList.toggle("on", a.dataset.r === name));
   const view = $("#view");
-  view.dataset.area = name;  // для своих стилей раздела (Админка — компактная)
+  view.dataset.area = name;  // для своих стилей раздела (Админка – компактная)
   try {
     S.meta = await api("/api/meta");
   } catch (e) {
@@ -204,11 +204,11 @@ async function render() {
     return;
   }
   drawMe();
-  // закрытое тестирование: гостю — только вход и ссылки из писем (пароль); каталог и остальное — после входа
+  // закрытое тестирование: гостю – только вход и ссылки из писем (пароль); каталог и остальное – после входа
   const shut = S.meta.closed && !S.meta.me;
   document.body.classList.toggle("closed", shut);
   if (shut && !["login", "reset"].includes(name)) { try { sessionStorage.setItem("sb_after", location.hash); } catch { /* не страшно */ } return go("#/login", true); }
-  document.title = T("Песочница — предложения владельцев приложений");
+  document.title = T("Песочница – предложения владельцев приложений");
   const fn = ROUTES[name] || ROUTES.catalog;
   try { await fn(view, parts.slice(1)); }
   catch (e) {
@@ -216,7 +216,7 @@ async function render() {
     view.innerHTML = `<div class="empty"><h3>${esc(T("Не получилось открыть страницу"))}</h3><p>${esc(e.message)}</p><a class="btn ghost" href="#/">${esc(T("В каталог"))}</a></div>`;
   }
 }
-/* replace — переход без записи в историю: после входа, регистрации и для перенаправлений, чтобы «Назад» не возвращал на форму */
+/* replace – переход без записи в историю: после входа, регистрации и для перенаправлений, чтобы «Назад» не возвращал на форму */
 function go(hash, replace) {
   if (location.hash === hash) return render();
   if (replace) { NAV.skip = true; location.replace(hash); } else location.hash = hash;
@@ -226,7 +226,7 @@ function drawMe() {
   const me = S.meta.me, box = $("#me-box");
   $("#logout-btn").hidden = !me;
   if (!me) { box.innerHTML = `<a class="btn sm" href="#/login">${esc(T("Войти"))}</a>`; return; }
-  // на телефоне подпись прячется — остаётся квадратная иконка (шапка в одну строку)
+  // на телефоне подпись прячется – остаётся квадратная иконка (шапка в одну строку)
   const [href, label] = me.role === "owner" ? ["#/admin", T("Админка")] : me.role === "customer" ? ["#/me", T("Мой профиль")] : ["#/cabinet", T("Мой кабинет")];
   box.innerHTML = `<a class="btn sm me-btn" href="${href}" title="${esc(label)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="me-lbl">${esc(label)}</span></a>`;
 }
@@ -235,7 +235,7 @@ function supportModal(prefill) {
   const me = S.meta && S.meta.me;
   const m = document.createElement("div"); m.className = "modal";
   m.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-labelledby="sp-h">${closeX()}
-    <h2 id="sp-h">${esc(T("Поддержка"))}</h2><p class="lead small">${esc(T(me ? "Напишите вопрос — сообщение придёт команде Песочницы, ответим на вашу почту." : "Напишите вопрос — сообщение придёт команде Песочницы, ответим по контакту ниже."))}</p>
+    <h2 id="sp-h">${esc(T("Поддержка"))}</h2><p class="lead small">${esc(T(me ? "Напишите вопрос – сообщение придёт команде Песочницы, ответим на вашу почту." : "Напишите вопрос – сообщение придёт команде Песочницы, ответим по контакту ниже."))}</p>
     <form class="form" id="sp-f" style="margin-top:14px">
       <label class="field"><span>${esc(T("Ваш вопрос"))}</span><textarea class="ta" id="sp-t" required>${esc(prefill || "")}</textarea></label>
       ${me ? "" : `<label class="field"><span>${esc(T("Как с вами связаться"))}</span><input class="inp" id="sp-c" placeholder="${esc(T("Почта или телефон"))}" required></label>`}
@@ -253,13 +253,13 @@ function supportModal(prefill) {
     e.preventDefault();
     try {
       await api("/api/support", {text: $("#sp-t", m).value, contact: me ? "" : $("#sp-c", m).value, page: location.hash || "#/"});
-      close(); toast(T("Отправлено — мы ответим"));
+      close(); toast(T("Отправлено – мы ответим"));
     } catch (x) { say($("#sp-m", m), x.message); }
   };
 }
 
-/* навигация — одна на всю платформу: «← Назад» над страницей (на предыдущую страницу сайта, иначе — на fallback)
-   и «×» в углу формы или окна (выйти из сценария на fallback, по умолчанию — в каталог) */
+/* навигация – одна на всю платформу: «← Назад» над страницей (на предыдущую страницу сайта, иначе – на fallback)
+   и «×» в углу формы или окна (выйти из сценария на fallback, по умолчанию – в каталог) */
 const backBar = (fallback = "#/") => `<div class="backbar"><button type="button" class="back" data-back="${esc(fallback)}"><span aria-hidden="true">←</span> ${esc(T("Назад"))}</button></div>`;
 const closeX = (fallback = "#/") => `<button type="button" class="x-close" data-close="${esc(fallback)}" aria-label="${esc(T("Закрыть"))}" title="${esc(T("Закрыть"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
 const NAV = {steps: 0, skip: false};
@@ -271,11 +271,11 @@ document.addEventListener("click", e => {
 });
 
 function tabs(base, list, cur) {
-  // badge — красный счётчик «ждут действия»; total — серый «всего в разделе» (если нечего делать)
+  // badge – красный счётчик «ждут действия»; total – серый «всего в разделе» (если нечего делать)
   return `<nav class="tabs">${list.map(([k, n, badge, total]) => `<a href="#/${base}/${k}" class="${k === cur ? "on" : ""}">${esc(n)}${badge ? `<span class="n">${badge}</span>` : total != null ? `<span class="n total">${total}</span>` : ""}</a>`).join("")}</nav>`;
 }
 
-/* приложение на экране «Домой»: нет адресной строки — своя кнопка «Обновить» и проверка новой версии при возвращении */
+/* приложение на экране «Домой»: нет адресной строки – своя кнопка «Обновить» и проверка новой версии при возвращении */
 const IS_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const MY_VER = (document.querySelector('script[src*="core.js"]')?.src.match(/v=(\d+)/) || [])[1];
 async function hardReload() {
@@ -291,7 +291,7 @@ async function checkUpdate() {
       bar.innerHTML = `<span>${esc(T("Доступна новая версия"))}</span><button class="btn sm" type="button">${esc(T("Обновить"))}</button>`;
       $("button", bar).onclick = hardReload; document.body.append(bar);
     }
-  } catch { /* нет сети — проверим в следующий раз */ }
+  } catch { /* нет сети – проверим в следующий раз */ }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 
@@ -302,7 +302,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $$("#theme-seg button").forEach(b => b.onclick = () => { try { localStorage.setItem("sb_theme", b.dataset.th); } catch { /* только на эту загрузку */ } setTheme(b.dataset.th); });
   $("#logout-btn").onclick = async () => { await api("/api/auth/logout", {}); toast(T("Вы вышли")); go("#/", true); };
   DARK_OS.addEventListener("change", () => setTheme(document.documentElement.dataset.theme));
-  $("#reload-btn").hidden = false;  // «Обновить» — всегда в шапке (в приложении на экране «Домой» другой нет)
+  $("#reload-btn").hidden = false;  // «Обновить» – всегда в шапке (в приложении на экране «Домой» другой нет)
   $("#reload-btn").onclick = e => { e.currentTarget.classList.add("spin"); hardReload(); };
   checkUpdate();
   $$("#lang button").forEach(b => b.onclick = () => setLang(b.dataset.l));

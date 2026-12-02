@@ -1,4 +1,4 @@
-/* Песочница: публичные страницы — каталог, акции, страница бизнеса, вход, регистрация, новый пароль. */
+/* Песочница: публичные страницы – каталог, акции, страница бизнеса, вход, регистрация, новый пароль. */
 "use strict";
 const CAT = {q: "", cat: "", country: "", city: ""};
 
@@ -6,7 +6,7 @@ function bizCard(b) {
   const tags = [b.featured || b.pinned ? `<span class="pill warn">★ ${esc(T("Рекомендуем"))}</span>` : "",
     b.offers ? `<span class="pill acc">${b.offers} ${esc(plural(b.offers, ["акция", "акции", "акций"], ["offer", "offers"]))}</span>` : "",
     b.booking_on ? `<span class="pill">${esc(T("Запись онлайн"))}</span>` : ""].join("");
-  // у бизнеса есть свой лендинг (НАЗВАНИЕ.selecta.my) — карточка ведёт туда, в новой вкладке
+  // у бизнеса есть свой лендинг (НАЗВАНИЕ.selecta.my) – карточка ведёт туда, в новой вкладке
   const href = /^https:\/\//.test(b.landing_url || "") ? b.landing_url : `#/b/${encodeURIComponent(b.slug)}`;
   return `<a class="bcard${b.cover ? " has-cover" : ""}" href="${esc(href)}"${b.landing_url ? ' target="_blank" rel="noopener"' : ""}>${b.cover ? `<img class="bcover" src="${esc(fileUrl(b.cover))}" alt="" loading="lazy" width="1280" height="720">` : ""}
     <div class="bhead">${logoHtml(b)}<div><b>${esc(b.name)}</b><span class="muted small">${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</span></div></div>
@@ -15,7 +15,7 @@ function bizCard(b) {
 }
 
 function offerCard(o, withBiz = true) {
-  // готовая картинка (1280×720) — целиком сверху; текст под ней, если заполнен
+  // готовая картинка (1280×720) – целиком сверху; текст под ней, если заполнен
   const src = o.imageSrc || fileUrl(o.image);
   return `<article class="offer${src ? " has-img" : ""}"${o.color ? ` style="--c:${esc(o.color)}"` : ""}>
     ${src ? `<img class="offer-img" src="${esc(src)}" alt="${esc(o.title || T("Акция {b}", {b: o.biz || ""}))}" loading="lazy" width="1280" height="720">` : ""}
@@ -30,7 +30,7 @@ const catChips = () => `<div class="chips" id="cats">${["", ...S.meta.categories
 
 ROUTES.catalog = async view => {
   view.innerHTML = `<section class="hero"><div><h1>${esc(T("Предложения от владельцев приложений"))}</h1>
-      <p class="lead">${esc(T("Бизнесы сообщества Tynk: акции, запись онлайн и связь напрямую — без посредников."))}</p></div>
+      <p class="lead">${esc(T("Бизнесы сообщества Tynk: акции, запись онлайн и связь напрямую – без посредников."))}</p></div>
       <a class="btn sand" href="#/join">${esc(T("Разместить свой бизнес"))}</a></section>
     <div class="filters"><input class="inp" id="q" type="search" placeholder="${esc(T("Поиск: название, услуга, город"))}" value="${esc(CAT.q)}" aria-label="${esc(T("Поиск"))}">
       <select class="sel" id="country" aria-label="${esc(T("Страна"))}"></select>
@@ -41,7 +41,7 @@ ROUTES.catalog = async view => {
   const load = async () => {
     const d = await api("/api/catalog?" + new URLSearchParams({q: CAT.q, cat: CAT.cat, country: CAT.country, city: CAT.city}));
     if (!$("#country")) return;
-    // страна → города этой страны; «Онлайн» — отдельный пункт в списке стран
+    // страна → города этой страны; «Онлайн» – отдельный пункт в списке стран
     const opt = (v, l, on) => `<option value="${esc(v)}" ${on ? "selected" : ""}>${esc(l)}</option>`;
     $("#country").innerHTML = opt("", T("Все страны")) + countriesSorted(d.countries).map(cc => opt(cc, `${flag(cc)} ${countryName(cc)}`, cc === CAT.country)).join("")
       + (d.online ? opt("online", "🌐 " + T("Онлайн"), CAT.country === "online") : "");
@@ -51,7 +51,7 @@ ROUTES.catalog = async view => {
     const filtered = CAT.q || CAT.cat || CAT.country;
     $("#list").innerHTML = d.items.length ? `<div class="cards">${d.items.map(bizCard).join("")}</div>`
       : filtered ? `<div class="empty"><h3>${esc(T("Ничего не нашли"))}</h3><p>${esc(T("Попробуйте другой запрос или категорию."))}</p></div>`
-      : `<div class="empty"><h3>${esc(T("Здесь пока пусто"))}</h3><p>${esc(T("Каталог только открылся. Разместите свой бизнес первым — это займёт пару минут."))}</p><a class="btn" href="#/join">${esc(T("Разместить бизнес"))}</a></div>`;
+      : `<div class="empty"><h3>${esc(T("Здесь пока пусто"))}</h3><p>${esc(T("Каталог только открылся. Разместите свой бизнес первым – это займёт пару минут."))}</p><a class="btn" href="#/join">${esc(T("Разместить бизнес"))}</a></div>`;
   };
   $("#q").oninput = e => { CAT.q = e.target.value.trim(); clearTimeout(timer); timer = setTimeout(load, 250); };
   $("#country").onchange = e => { CAT.country = e.target.value; CAT.city = ""; load(); };
@@ -62,7 +62,7 @@ ROUTES.catalog = async view => {
 
 ROUTES.offers = async view => {
   view.onclick = e => { const a = e.target.closest(".by[data-offer]"); if (a && a.dataset.offer) track(a.dataset.slug, "offer_open", {offer: +a.dataset.offer}); };
-  view.innerHTML = `<section class="hero"><div><h1>${esc(T("Акции и предложения"))}</h1><p class="lead">${esc(T("Свежие скидки и спецпредложения бизнесов сообщества. Условия — у самого бизнеса."))}</p></div></section>
+  view.innerHTML = `<section class="hero"><div><h1>${esc(T("Акции и предложения"))}</h1><p class="lead">${esc(T("Свежие скидки и спецпредложения бизнесов сообщества. Условия – у самого бизнеса."))}</p></div></section>
     <div class="filters"><input class="inp" id="oq" type="search" placeholder="${esc(T("Поиск: акция, бизнес"))}" value="${esc(CAT.oq || "")}" aria-label="${esc(T("Поиск"))}"></div>
     ${catChips()}<div id="list"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
   let timer;
@@ -71,7 +71,7 @@ ROUTES.offers = async view => {
     if (!$("#list")) return;
     $("#list").innerHTML = d.items.length ? `<div class="offers">${d.items.map(o => offerCard(o)).join("")}</div>`
       : CAT.oq || CAT.cat ? `<div class="empty"><h3>${esc(T("Ничего не нашли"))}</h3><p>${esc(T("Попробуйте другой запрос или категорию."))}</p></div>`
-      : `<div class="empty"><h3>${esc(T("Пока нет активных акций"))}</h3><p>${esc(T("Загляните позже — бизнесы добавляют предложения в своих кабинетах."))}</p></div>`;
+      : `<div class="empty"><h3>${esc(T("Пока нет активных акций"))}</h3><p>${esc(T("Загляните позже – бизнесы добавляют предложения в своих кабинетах."))}</p></div>`;
   };
   $("#oq").oninput = e => { CAT.oq = e.target.value.trim(); clearTimeout(timer); timer = setTimeout(load, 250); };
   $$("#cats .chip").forEach(b => b.onclick = () => { CAT.cat = b.dataset.c; $$("#cats .chip").forEach(x => x.classList.toggle("on", x === b)); load(); });
@@ -81,7 +81,7 @@ ROUTES.offers = async view => {
 /* «Где нас найти»: все адреса с флагом страны и ссылкой на карту + отметка «онлайн» */
 function placesBlock(b) {
   if (!b.locations.length && !b.online) return "";
-  // точная ссылка от бизнеса; если её нет — поиск по адресу
+  // точная ссылка от бизнеса; если её нет – поиск по адресу
   const map = p => p.map_url || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([p.address, p.city, p.country && countryName(p.country)].filter(Boolean).join(", "));
   return `<section class="panel"><h2>${esc(T("Где нас найти"))}</h2><ul class="places">
     ${b.locations.map(p => `<li><span class="fl">${flag(p.country) || "📍"}</span><div><b>${esc(p.city)}</b>${p.country ? `<span class="muted">, ${esc(countryName(p.country))}</span>` : ""}
@@ -93,7 +93,7 @@ function placesBlock(b) {
 
 ROUTES.b = async (view, [slug]) => {
   const b = await api(`/api/b/${encodeURIComponent(slug || "")}`);
-  document.title = `${b.name} — ${T("Песочница")}`;
+  document.title = `${b.name} – ${T("Песочница")}`;
   const ext = (url, label) => url ? `<a class="btn ghost sm" href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(label)} ↗</a>` : "";
   const site = b.landing_url || b.website;  // наш лендинг важнее собственного сайта бизнеса
   const links = ext(site, T("Сайт")) + ext(b.ios_url, "App Store") + ext(b.android_url, "Google Play");
@@ -101,13 +101,13 @@ ROUTES.b = async (view, [slug]) => {
     b.phone && `<div class="field"><span>${esc(T("Телефон"))}</span><span class="tel">${esc(b.phone)}</span></div>`,
     b.email && `<div class="field"><span>${esc(T("Почта"))}</span><a class="tel" href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>`,
     site && `<div class="field"><span>${esc(T("Сайт"))}</span><a class="tel" href="${esc(site)}" target="_blank" rel="noopener${b.landing_url ? "" : " nofollow"}">${esc(site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ↗</a></div>`].filter(Boolean).join("");
-  const preview = {empty: "Карточка появится в каталоге, когда вы заполните «Коротко — чем вы полезны» в кабинете. Сейчас её видите только вы", pending: "Карточка на проверке — её видите только вы", blocked: "Карточка заблокирована — её видите только вы", paused: "Карточка на паузе — её видите только вы", suspended: "Кабинет приостановлен: тариф не оплачен. Карточку сейчас видите только вы"}[b.preview];
+  const preview = {empty: "Карточка появится в каталоге, когда вы заполните «Коротко – чем вы полезны» в кабинете. Сейчас её видите только вы", pending: "Карточка на проверке – её видите только вы", blocked: "Карточка заблокирована – её видите только вы", paused: "Карточка на паузе – её видите только вы", suspended: "Кабинет приостановлен: тариф не оплачен. Карточку сейчас видите только вы"}[b.preview];
   view.innerHTML = `${backBar()}${preview ? `<p class="note preview">${esc(T(preview))}</p>` : ""}
     <article class="bpage" style="--c:${esc(b.color)}"><div class="cover${b.cover ? " has-img" : ""}">${b.cover ? `<img src="${esc(fileUrl(b.cover))}" alt="" width="1280" height="720">` : ""}</div><div class="inner">
       ${logoHtml(b, "lg")}
       <h1>${esc(b.name)}</h1>
       <p class="muted" style="margin:4px 0 0">${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</p>
-      <a class="rate" href="#reviews" id="to-rev">${b.rating.count ? `${stars(b.rating.avg)} <b>${fmtAvg(b.rating.avg)}</b> <span class="muted">· ${b.rating.count} ${esc(reviewsWord(b.rating.count))}</span>` : `<span class="muted">${esc(T("Пока нет отзывов — будьте первым"))}</span>`}</a>
+      <a class="rate" href="#reviews" id="to-rev">${b.rating.count ? `${stars(b.rating.avg)} <b>${fmtAvg(b.rating.avg)}</b> <span class="muted">· ${b.rating.count} ${esc(reviewsWord(b.rating.count))}</span>` : `<span class="muted">${esc(T("Пока нет отзывов – будьте первым"))}</span>`}</a>
       ${b.short ? `<p class="lead" style="color:var(--ink)">${esc(b.short)}</p>` : ""}
       <div class="acts">
         ${b.phone ? `<a class="btn" href="${esc(telHref(b.phone))}">${esc(T("Позвонить"))}</a>` : ""}
@@ -127,7 +127,7 @@ ROUTES.b = async (view, [slug]) => {
       <div>
         ${placesBlock(b)}
         ${contacts ? `<section class="panel"><h2>${esc(T("Контакты"))}</h2><div class="form" style="margin-top:10px">${contacts}</div></section>` : ""}
-        ${b.booking_on ? `<section class="panel" id="book"><h2>${esc(T("Запись"))}</h2><p class="lead small">${esc(T("Оставьте телефон — {name} свяжется с вами и подтвердит время.", {name: b.name}))}</p>
+        ${b.booking_on ? `<section class="panel" id="book"><h2>${esc(T("Запись"))}</h2><p class="lead small">${esc(T("Оставьте телефон – {name} свяжется с вами и подтвердит время.", {name: b.name}))}</p>
           <form class="form" id="bk" style="margin-top:12px">
             <label class="field"><span>${esc(T("Ваше имя"))}</span><input class="inp" name="name" autocomplete="name" required maxlength="60"></label>
             <label class="field"><span>${esc(T("Телефон"))}</span><input class="inp" name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
@@ -142,11 +142,11 @@ ROUTES.b = async (view, [slug]) => {
     </div>`;
   $("#to-rev").onclick = e => { e.preventDefault(); $("#reviews").scrollIntoView({behavior: "smooth"}); };
   wireReviews(b, slug);
-  // аналитика: просмотр — раз в день на человека; нажатия на контакты и ссылки — по типу ссылки
+  // аналитика: просмотр – раз в день на человека; нажатия на контакты и ссылки – по типу ссылки
   const vk = `sb_v_${slug}_${new Date().toISOString().slice(0, 10)}`;
   let seen = false; try { seen = !!localStorage.getItem(vk); localStorage.setItem(vk, "1"); } catch { /* считаем без памяти */ }
   if (!seen && !b.preview) track(slug, "view");
-  // время на странице: отправляем один раз — при уходе со страницы (другой маршрут, закрытие вкладки, сворачивание)
+  // время на странице: отправляем один раз – при уходе со страницы (другой маршрут, закрытие вкладки, сворачивание)
   if (!b.preview) {
     const t0 = Date.now(); let sent = false;
     const leave = () => { if (sent) return; sent = true; const sec = Math.round((Date.now() - t0) / 1000); if (sec >= 1) track(slug, "time", {sec: Math.min(sec, 1800)});
@@ -176,13 +176,13 @@ ROUTES.b = async (view, [slug]) => {
 
 ROUTES.login = async view => {
   if (S.meta.me) return go(homeFor(S.meta.me.role), true);
-  view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Вход в кабинет"))}</h1><p class="lead small">${esc(T(S.meta.closed ? "Песочница в закрытом тестировании — вход по приглашению." : "Для бизнесов сообщества и команды Песочницы."))}</p>
+  view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Вход в кабинет"))}</h1><p class="lead small">${esc(T(S.meta.closed ? "Песочница в закрытом тестировании – вход по приглашению." : "Для бизнесов сообщества и команды Песочницы."))}</p>
     <form class="form" id="lf" style="margin-top:16px">
       <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" autocomplete="username" required></label>
       <label class="field"><span>${esc(T("Пароль"))}</span><input class="inp" name="password" type="password" autocomplete="current-password" required></label>
       <p class="msg" id="lm"></p><button class="btn">${esc(T("Войти"))}</button>
       ${S.meta.closed ? "" : `<p class="small muted" style="margin:0">${esc(T("Хотите оставить отзыв?"))} <a href="#/signup">${esc(T("Создать профиль покупателя"))}</a></p>`}
-      <p class="small muted" style="margin:0">${S.meta.closed ? "" : `${esc(T("Нет кабинета?"))} <a href="#/join">${esc(T("Оставить заявку"))}</a>. `}${esc(T("Забыли пароль?"))} <a href="#" id="forgot">${esc(T("Напишите в поддержку"))}</a> — ${esc(T("пришлём ссылку для нового."))}</p>
+      <p class="small muted" style="margin:0">${S.meta.closed ? "" : `${esc(T("Нет кабинета?"))} <a href="#/join">${esc(T("Оставить заявку"))}</a>. `}${esc(T("Забыли пароль?"))} <a href="#" id="forgot">${esc(T("Напишите в поддержку"))}</a> – ${esc(T("пришлём ссылку для нового."))}</p>
     </form></section>`;
   $("#forgot").onclick = e => { e.preventDefault(); supportModal(T("Забыл(а) пароль от кабинета. Моя почта: ")); };
   $("#lf").onsubmit = async e => {
@@ -205,7 +205,7 @@ function codeStep(r) {
     <form class="form" id="cf2" style="margin-top:16px">
       <label class="field"><span>${esc(T("Код"))}</span><input class="inp code-inp" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>
       <p class="msg" id="cm2"></p><button class="btn">${esc(T("Войти"))}</button>
-      <p class="small muted" style="margin:0">${esc(T("Письма нет? Проверьте «Спам» или"))} <a href="#" id="again">${esc(T("войдите заново"))}</a> — ${esc(T("придёт новый код."))}</p>
+      <p class="small muted" style="margin:0">${esc(T("Письма нет? Проверьте «Спам» или"))} <a href="#" id="again">${esc(T("войдите заново"))}</a> – ${esc(T("придёт новый код."))}</p>
     </form>`;
   $("#cf2 input").focus();
   $("#again").onclick = e => { e.preventDefault(); render(); };
@@ -222,7 +222,7 @@ ROUTES.join = async (view, [code]) => {
   if (S.meta.me && S.meta.me.role !== "customer") return go(homeFor(S.meta.me.role), true);
   const opt = (v, l) => `<option value="${esc(v)}">${esc(l)}</option>`;
   view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Разместить бизнес"))}</h1>
-    <p class="lead small">${esc(T("Оставьте заявку — команда Песочницы свяжется с вами, заведёт кабинет и пришлёт на почту ссылку для входа."))}</p>
+    <p class="lead small">${esc(T("Оставьте заявку – команда Песочницы свяжется с вами, заведёт кабинет и пришлёт на почту ссылку для входа."))}</p>
     ${code ? `<p class="note small" style="margin-top:12px">${esc(T("Вы пришли по приглашению участника."))}</p>` : ""}
     <form class="form" id="jf" style="margin-top:16px">
       <label class="field"><span>${esc(T("Название бизнеса или приложения"))}</span><input class="inp" name="business" required maxlength="60"></label>
@@ -250,9 +250,9 @@ ROUTES.join = async (view, [code]) => {
   $("#jf").onsubmit = async e => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.target));
-    if (!body.plan) {  // карточки тарифов — свои, без всплывающей подсказки браузера: показываем и прокручиваем сами
+    if (!body.plan) {  // карточки тарифов – свои, без всплывающей подсказки браузера: показываем и прокручиваем сами
       $("#jplan").classList.add("bad"); $("#jplan").scrollIntoView({block: "center", behavior: "smooth"});
-      return say($("#jm"), T("Выберите тариф — его можно будет поменять, когда команда свяжется с вами"));
+      return say($("#jm"), T("Выберите тариф – его можно будет поменять, когда команда свяжется с вами"));
     }
     body.ref = code || "";
     if (/^(онлайн|online)$/i.test(body.city.trim())) { body.city = ""; body.about = `[${T("Онлайн")}] ${body.about}`.trim(); }
@@ -301,11 +301,11 @@ function reviewsBlock(b) {
       <div class="row"><button class="btn">${esc(T(mine ? "Сохранить отзыв" : "Опубликовать отзыв"))}</button>${mine ? `<button type="button" class="btn danger sm" id="rv-del">${esc(T("Удалить отзыв"))}</button>` : ""}</div>
     </form>`
     : S.meta.me ? `<p class="muted small">${esc(T("Отзывы оставляют покупатели. Войдите с профилем покупателя, чтобы оценить бизнес."))}</p>`
-    : `<div class="row"><button class="btn" id="rv-login">${esc(T("Оставить отзыв"))}</button><span class="muted small">${esc(T("Нужен профиль покупателя — это 30 секунд"))}</span></div>`;
+    : `<div class="row"><button class="btn" id="rv-login">${esc(T("Оставить отзыв"))}</button><span class="muted small">${esc(T("Нужен профиль покупателя – это 30 секунд"))}</span></div>`;
   const list = b.reviews.map(v => `<article class="review"><div class="row"><b>${esc(v.name)}</b>${stars(v.stars, "sm")}<span class="muted small">${esc(fmtDate(v.updated))}</span></div>${v.text ? `<p>${esc(v.text)}</p>` : ""}</article>`).join("");
   return `<section class="panel" id="reviews"><h2>${esc(T("Отзывы"))}</h2>
     ${total ? `<div class="rv-sum"><div class="rv-big"><b>${fmtAvg(r.avg)}</b>${stars(r.avg, "lg")}<span class="muted small">${total} ${esc(reviewsWord(total))}</span></div><div class="rv-bars">${bars}</div></div>`
-      : `<p class="muted" style="margin:6px 0 0">${esc(T("Пока нет отзывов — будьте первым"))}</p>`}
+      : `<p class="muted" style="margin:6px 0 0">${esc(T("Пока нет отзывов – будьте первым"))}</p>`}
     <div style="margin-top:16px">${form}</div>
     ${list ? `<div class="reviews">${list}</div>` : ""}</section>`;
 }
@@ -382,7 +382,7 @@ const PALETTES = [
 ROUTES.themes = async view => {
   const cur = document.documentElement.dataset.palette || "";
   view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(T("Цвета сайта"))}</h1>
-      <p class="lead">${esc(T("Нажмите на вариант — он сразу применится ко всему сайту. Пройдитесь по каталогу и карточкам, потом вернитесь сюда и сравните. Тёмная тема телефона тоже подхватывается."))}</p></div></section>
+      <p class="lead">${esc(T("Нажмите на вариант – он сразу применится ко всему сайту. Пройдитесь по каталогу и карточкам, потом вернитесь сюда и сравните. Тёмная тема телефона тоже подхватывается."))}</p></div></section>
     <div class="themes">${PALETTES.map(([k, n, d, sw]) => `<button type="button" class="theme ${k === cur ? "on" : ""}" data-p="${k}">
       <span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join("")}</span><b>${esc(T(n))}</b><small>${esc(T(d))}</small></button>`).join("")}</div>
     <div class="row" style="margin-top:18px"><a class="btn" href="#/">${esc(T("Посмотреть каталог"))}</a><a class="btn sand" href="#/b/studiya-yogi-prana">${esc(T("Посмотреть карточку"))}</a></div>`;

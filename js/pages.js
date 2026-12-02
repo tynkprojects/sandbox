@@ -173,13 +173,13 @@ ROUTES.b = async (view, [slug]) => {
 
 ROUTES.login = async view => {
   if (S.meta.me) return go(homeFor(S.meta.me.role), true);
-  view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Вход в кабинет"))}</h1><p class="lead small">${esc(T("Для бизнесов сообщества и команды Песочницы."))}</p>
+  view.innerHTML = `${backBar()}<section class="panel auth">${closeX()}<h1>${esc(T("Вход в кабинет"))}</h1><p class="lead small">${esc(T(S.meta.closed ? "Песочница в закрытом тестировании — вход по приглашению." : "Для бизнесов сообщества и команды Песочницы."))}</p>
     <form class="form" id="lf" style="margin-top:16px">
       <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" autocomplete="username" required></label>
       <label class="field"><span>${esc(T("Пароль"))}</span><input class="inp" name="password" type="password" autocomplete="current-password" required></label>
       <p class="msg" id="lm"></p><button class="btn">${esc(T("Войти"))}</button>
-      <p class="small muted" style="margin:0">${esc(T("Хотите оставить отзыв?"))} <a href="#/signup">${esc(T("Создать профиль покупателя"))}</a></p>
-      <p class="small muted" style="margin:0">${esc(T("Нет кабинета?"))} <a href="#/join">${esc(T("Оставить заявку"))}</a>. ${esc(T("Забыли пароль?"))} <a href="#" id="forgot">${esc(T("Напишите в поддержку"))}</a> — ${esc(T("пришлём ссылку для нового."))}</p>
+      ${S.meta.closed ? "" : `<p class="small muted" style="margin:0">${esc(T("Хотите оставить отзыв?"))} <a href="#/signup">${esc(T("Создать профиль покупателя"))}</a></p>`}
+      <p class="small muted" style="margin:0">${S.meta.closed ? "" : `${esc(T("Нет кабинета?"))} <a href="#/join">${esc(T("Оставить заявку"))}</a>. `}${esc(T("Забыли пароль?"))} <a href="#" id="forgot">${esc(T("Напишите в поддержку"))}</a> — ${esc(T("пришлём ссылку для нового."))}</p>
     </form></section>`;
   $("#forgot").onclick = e => { e.preventDefault(); supportModal(T("Забыл(а) пароль от кабинета. Моя почта: ")); };
   $("#lf").onsubmit = async e => {

@@ -204,6 +204,10 @@ async function render() {
     return;
   }
   drawMe();
+  // закрытое тестирование: гостю — только вход и ссылки из писем (пароль); каталог и остальное — после входа
+  const shut = S.meta.closed && !S.meta.me;
+  document.body.classList.toggle("closed", shut);
+  if (shut && !["login", "reset"].includes(name)) { try { sessionStorage.setItem("sb_after", location.hash); } catch { /* не страшно */ } return go("#/login", true); }
   document.title = T("Песочница — предложения владельцев приложений");
   const fn = ROUTES[name] || ROUTES.catalog;
   try { await fn(view, parts.slice(1)); }

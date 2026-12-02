@@ -511,3 +511,4 @@ body{overflow-x:clip}
 #bf-star.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 @media (max-width:520px){.flab{min-width:0;width:100%}}
 @media (max-width:640px){[data-area=admin] .item.stack .row{width:100%}}
+body.closed #nav,body.closed .foot a[href="#/join"],body.closed #backbar,body.closed .auth>.x-close,body.closed .back{display:none!important}

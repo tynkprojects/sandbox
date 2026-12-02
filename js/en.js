@@ -500,6 +500,8 @@ window.EN = {
 "Аналитика": "Analytics",
 "{n} дней": "{n} days",
 "Всё время": "Lifetime",
+"Песочница в закрытом тестировании — вход по приглашению.": "Sandbox is in closed testing — sign-in by invitation.",
+"Песочница в закрытом тестировании — войдите по приглашению": "Sandbox is in closed testing — sign in with your invitation",
 "Кабинет приостановлен: тариф {p} не оплачен к сроку {d}": "Account suspended: plan {p} not paid by {d}",
 "Черновик": "Draft",
 "Приостановлен": "Suspended",

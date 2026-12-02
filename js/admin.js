@@ -14,11 +14,11 @@ ROUTES.admin = async (view, [tab, sub]) => {
       <button class="btn ghost sm" id="out">${esc(T("Выйти"))}</button></section>
     ${tabs("admin", [["overview", T("Обзор")], ["applications", T("Запросы"), ov.applications_new, ov.counts.applications], ["businesses", T("Бизнесы"), ov.businesses.pending, ov.counts.businesses],
       ["offers", T("Акции"), 0, ov.counts.offers], ["bookings", T("Заявки"), 0, ov.counts.bookings], ["reviews", T("Отзывы"), 0, ov.counts.reviews],
-      ["referrals", T("Приглашения"), 0, ov.counts.referrals], ["support", T("Обращения"), ov.support_open, ov.counts.support], ["settings", T("Настройки")]], tab)}
+      ["referrals", T("Приглашения"), 0, ov.counts.referrals], ["support", T("Обращения"), ov.support_open, ov.counts.support], ["plans", T("Тарифы"), 0, S.meta.plans.length], ["settings", T("Настройки")]], tab)}
     <div id="tab"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
   $("#out").onclick = async () => { await api("/api/auth/logout", {}); go("#/"); };
   const fn = {overview: admOverview, applications: admApplications, businesses: admBusinesses, offers: admOffers, bookings: admBookings, reviews: admReviews, referrals: admReferrals,
-    support: admSupport, settings: admSettings}[tab] || admOverview;
+    support: admSupport, plans: admPlans, settings: admSettings}[tab] || admOverview;
   await fn($("#tab"), ov);
 };
 
@@ -207,7 +207,7 @@ async function admFounder(view, id) {
       <label class="field"><span>${esc(T("Город"))}</span><input class="inp" name="city" value="${esc(a.city)}" maxlength="60"></label>
     </div>
     <div class="field"><span>${esc(T("Тариф"))}</span><div class="plans">${S.meta.plans.map((p, i) => `<label class="plan"><input type="radio" name="plan" value="${p.key}" ${i === 0 ? "checked" : ""}>
-      <b>${esc(T(p.name))}</b><span class="price">${esc(T("{n} €/мес", {n: p.price.toLocaleString(LANG)}))}</span><span class="lim">${esc(T("До {n} {w} одновременно", {n: p.offers, w: plural(p.offers, ["акции", "акций", "акций"], ["offer", "offers"])}))}</span>${p.key === "max" ? `<span class="lim">+ ${esc(T("реклама в строке под шапкой"))} <span class="pill">${esc(T("скоро"))}</span></span>` : ""}</label>`).join("")}</div>
+      <b>${esc(T(p.name))}</b><span class="price">${esc(T("{n} €/мес", {n: p.price.toLocaleString(LANG)}))}</span>${planFacts(p)}</label>`).join("")}</div>
       <small>${esc(T("Оплата пока не подключена: тариф фиксируется в кабинете. Первых партнёров размещаем на тарифе «Партнёр». Тариф ограничивает, сколько акций видно одновременно; выключенные не считаются."))}</small></div>
     <p class="msg" id="fm"></p>
     ${done ? `<div class="note ok-note"><b>${esc(T("Кабинет создан"))}</b><p class="small" style="margin:6px 0 0">${esc(T("{d}: письмо со ссылкой на пароль отправлено на {e}.", {d: fmtDate(a.decided), e: a.email}))}</p>
@@ -242,4 +242,45 @@ async function admFounder(view, id) {
       } catch (x) { say($("#fm"), x.message); }
     });
   };
+}
+
+/* тариф: лимиты и описание строками (пометка «— скоро» — для того, чего ещё нет) */
+function planFacts(p) {
+  const lines = [T("До {n} {w} одновременно", {n: p.offers, w: plural(p.offers, ["акции", "акций", "акций"], ["offer", "offers"])}),
+    p.places ? T("Адресов: до {n}", {n: p.places}) : T("Адресов: без ограничений"), ...p.features];
+  return lines.map(x => `<span class="lim">${esc(x)}</span>`).join("");
+}
+
+/* Тарифы: изменить, создать, убрать в архив. Ключ задаётся один раз; цена пока только для учёта (оплаты нет) */
+async function admPlans(el) {
+  const d = await api("/api/admin/plans");
+  const form = (p = {}) => `<form class="form plan-form" data-key="${esc(p.key || "")}">
+    <div class="grid3">
+      ${p.key ? "" : `<label class="field"><span>${esc(T("Ключ"))}</span><input class="inp" name="key" required pattern="[a-z0-9][a-z0-9\\-]{1,19}" placeholder="gold"><small>${esc(T("латиница, один раз"))}</small></label>`}
+      <label class="field"><span>${esc(T("Название"))}</span><input class="inp" name="name" value="${esc(p.name)}" required maxlength="30"></label>
+      <label class="field"><span>${esc(T("Цена, €/мес"))}</span><input class="inp" name="price" type="number" min="0" max="100000" value="${p.price ?? 0}"></label>
+      <label class="field"><span>${esc(T("Видимых акций"))}</span><input class="inp" name="offers" type="number" min="0" max="50" value="${p.offers ?? 1}"></label>
+      <label class="field"><span>${esc(T("Адресов"))}</span><input class="inp" name="places" type="number" min="0" max="20" value="${p.places ?? 1}"><small>${esc(T("0 — без ограничений"))}</small></label>
+      <label class="field"><span>${esc(T("Место в каталоге"))}</span><input class="inp" name="rank" type="number" min="0" max="100" value="${p.rank ?? 0}"><small>${esc(T("больше — выше"))}</small></label>
+      <label class="field"><span>${esc(T("Порядок в списке"))}</span><input class="inp" name="pos" type="number" min="0" max="1000" value="${p.pos ?? d.items.length}"></label>
+    </div>
+    <label class="field"><span>${esc(T("Описание — по строке на пункт"))}</span><textarea class="ta" name="features" maxlength="1500" style="min-height:70px">${esc((p.features || []).join("\n"))}</textarea>
+      <small>${esc(T("Пишите только то, что уже работает; будущее — с пометкой «— скоро»."))}</small></label>
+    <div class="row"><label class="ck"><input type="checkbox" name="star" ${p.star ? "checked" : ""}> <span>${esc(T("Закреплять сверху каталога с ★"))}</span></label>
+      ${p.key ? `<label class="ck"><input type="checkbox" name="active" ${p.active ? "checked" : ""}> <span>${esc(T("Доступен для выбора"))}</span></label>` : ""}</div>
+    <p class="msg"></p><div class="row"><button class="btn sm">${esc(T(p.key ? "Сохранить" : "Создать тариф"))}</button>${p.key ? "" : `<button type="button" class="btn ghost sm" data-cancel>${esc(T("Отмена"))}</button>`}</div></form>`;
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="muted" style="margin:0">${esc(T("Тарифы пробные — меняйте свободно. Тариф в архиве нельзя выбрать новым бизнесам; у кого он уже есть — остаётся."))}</p>
+      <button class="btn sm" id="padd">+ ${esc(T("Новый тариф"))}</button></div><div id="pnew"></div>
+    <div class="list">${d.items.map(p => `<details class="item plan-item${p.active ? "" : " off"}"><summary><b>${esc(T(p.name))}</b> <span class="muted small">${esc(T("{n} €/мес", {n: p.price.toLocaleString(LANG)}))}</span>
+        ${p.star ? `<span class="pill warn">★</span>` : ""}${p.active ? "" : ` <span class="pill">${esc(T("в архиве"))}</span>`}
+        <span class="muted small">· ${esc(T("бизнесов: {n}", {n: p.businesses}))}</span><span class="plan-facts">${planFacts(p)}</span></summary>${form(p)}</details>`).join("")}</div>`;
+  const wire = f => f.onsubmit = async e => {
+    e.preventDefault();
+    const fd = new FormData(f), body = Object.fromEntries(fd);
+    body.star = fd.has("star"); if (f.dataset.key) body.active = fd.has("active");
+    try { f.dataset.key ? await put(`/api/admin/plans/${f.dataset.key}`, body) : await api("/api/admin/plans", body); toast(T("Сохранено")); S.meta = await api("/api/meta"); render(); }
+    catch (x) { say($(".msg", f), x.message); }
+  };
+  $$(".plan-form", el).forEach(wire);
+  $("#padd").onclick = () => { $("#pnew").innerHTML = `<div class="panel" style="margin-bottom:10px">${form()}</div>`; const f = $("#pnew form"); wire(f); $("[data-cancel]", f).onclick = () => { $("#pnew").innerHTML = ""; }; f.key.focus(); };
 }

@@ -41,7 +41,8 @@ function cabCard(el, d) {
     </div>
     <div class="field"><span>${esc(T("Где вы работаете"))}</span>
       <div class="locs" id="locs"></div>
-      <div class="row"><button type="button" class="btn ghost sm" id="addloc">+ ${esc(T("Добавить адрес"))}</button></div>
+      <div class="row"><button type="button" class="btn ghost sm" id="addloc">+ ${esc(T("Добавить адрес"))}</button>
+        <span class="muted small">${esc(d.places_limit ? T("По тарифу: до {n}", {n: d.places_limit}) : T("По тарифу: без ограничений"))}</span></div>
       <label class="ck"><input type="checkbox" name="online" ${b.online ? "checked" : ""}> <span><b>${esc(T("Работаем онлайн"))}</b><br><span class="muted small">${esc(T("Клиенты из любой страны: онлайн-занятия, консультации, приложение."))}</span></span></label>
     </div>
     <label class="field"><span>${esc(T("Коротко — чем вы полезны"))}</span><input class="inp" name="short" value="${esc(b.short)}" maxlength="140" placeholder="${esc(T("Одна фраза для карточки в каталоге"))}"></label>

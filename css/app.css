@@ -455,3 +455,16 @@ body{overflow-x:clip}
 .img-thumb img{display:block;width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .row-thumb{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:1px solid var(--line);flex:none;align-self:center}
 .offer-row>.row-thumb+div,.item>.row-thumb+div{flex:1 1 220px;min-width:0}
+/* тарифы в Админке */
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:10px}
+.plan-item{display:block}
+.plan-item summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:baseline;list-style:none}
+.plan-item summary::-webkit-details-marker{display:none}
+.plan-item summary::before{content:"▸";color:var(--muted)}
+.plan-item[open] summary::before{content:"▾"}
+.plan-item[open] .plan-facts{display:none}
+.plan-facts{display:flex;flex-wrap:wrap;gap:4px 10px;flex-basis:100%;padding-left:16px}
+.plan-facts .lim{font-size:.8rem;color:var(--muted)}
+.plan-item .plan-form{margin-top:10px}
+.plan-item.off{opacity:.65}
+.plan .lim+.lim{margin-top:-2px}

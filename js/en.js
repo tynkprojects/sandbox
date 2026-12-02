@@ -612,5 +612,17 @@ window.EN = {
 "Отзыв изменён: {n} ★": "Review edited: {n} ★",
 "Новый отзыв: {n} ★": "New review: {n} ★",
 "Покупатель удалил свой отзыв": "A customer deleted their review",
-"Пароль задан по ссылке из письма": "Password set via email link"
+"Пароль задан по ссылке из письма": "Password set via email link",
+"Ссылка на Google Maps (необязательно)": "Google Maps link (optional)",
+"Ссылка на Google Maps": "Google Maps link",
+"Обложка": "Cover image",
+"Заменить обложку": "Replace cover",
+"Загрузить обложку": "Upload cover",
+"Фото вашего места или продукта: JPG или PNG, ровно 1280 × 720 пикселей, до 2 МБ. Видна на карточке в каталоге и сверху вашей страницы.": "A photo of your place or product: JPG or PNG, exactly 1280 × 720 pixels, up to 2 MB. Shown on your catalogue card and at the top of your page.",
+"Обложка: только JPG или PNG": "Cover: JPG or PNG only",
+"Обложка загружена": "Cover uploaded",
+"Обложка: нужен размер ровно 1280 × 720 пикселей": "Cover: the size must be exactly 1280 × 720 pixels",
+"Ссылка на карту": "Map link",
+"Ссылка на карту: вставьте ссылку из Google Maps («Поделиться» → «Копировать ссылку»)": "Map link: paste a link from Google Maps (“Share” → “Copy link”)",
+"Обложка убрана": "Cover removed"
 };

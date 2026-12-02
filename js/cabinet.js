@@ -32,6 +32,11 @@ function cabCard(el, d) {
     <div class="logo-edit"><span id="lg">${logoHtml(b, "lg")}</span>
       <div class="row"><label class="btn ghost sm">${esc(T("Загрузить логотип"))}<input type="file" id="lf" accept="image/png,image/jpeg,image/webp" hidden></label>
         ${b.logo ? `<button type="button" class="btn ghost sm" id="ldel">${esc(T("Убрать"))}</button>` : ""}<small class="muted">${esc(T("PNG, JPG или WebP до 2 МБ, лучше квадрат"))}</small></div></div>
+    <div class="field"><span>${esc(T("Обложка"))} <small>${esc(T("(необязательно)"))}</small></span>
+      <div class="row img-pick"><span class="img-thumb">${b.cover ? `<img src="${esc(fileUrl(b.cover))}" alt="">` : ""}</span>
+        <label class="btn ghost sm">${esc(T(b.cover ? "Заменить обложку" : "Загрузить обложку"))}<input type="file" id="cvf" accept="image/png,image/jpeg" hidden></label>
+        ${b.cover ? `<button type="button" class="btn ghost sm" id="cvdel">${esc(T("Убрать"))}</button>` : ""}</div>
+      <small>${esc(T("Фото вашего места или продукта: JPG или PNG, ровно 1280 × 720 пикселей, до 2 МБ. Видна на карточке в каталоге и сверху вашей страницы."))}</small></div>
     <div class="grid2">
       <label class="field"><span>${esc(T("Название"))}</span><input class="inp" name="name" value="${esc(b.name)}" maxlength="60" required></label>
       <label class="field"><span>${esc(T("Категория"))}</span><select class="sel" name="category">${d.categories.map(c => `<option value="${esc(c)}" ${c === b.category ? "selected" : ""}>${esc(catName(c))}</option>`).join("")}</select></label>
@@ -65,6 +70,7 @@ function cabCard(el, d) {
   const locRow = (p = {}) => `<div class="loc"><select class="sel" data-k="country" aria-label="${esc(T("Страна"))}">${ccOpts(p.country)}</select>
     <input class="inp" data-k="city" value="${esc(p.city)}" maxlength="60" placeholder="${esc(T("Город"))}" aria-label="${esc(T("Город"))}">
     <input class="inp" data-k="address" value="${esc(p.address)}" maxlength="160" placeholder="${esc(T("Адрес (необязательно)"))}" aria-label="${esc(T("Адрес"))}">
+    <input class="inp" data-k="map_url" type="url" value="${esc(p.map_url)}" placeholder="${esc(T("Ссылка на Google Maps (необязательно)"))}" aria-label="${esc(T("Ссылка на Google Maps"))}">
     <button type="button" class="x-del" aria-label="${esc(T("Убрать адрес"))}" title="${esc(T("Убрать адрес"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`;
   $("#locs").innerHTML = (b.locations.length ? b.locations : [{}]).map(locRow).join("");
   $("#addloc").onclick = () => {
@@ -80,6 +86,19 @@ function cabCard(el, d) {
     try { await api("/api/cabinet/logo", f); toast(T("Логотип загружен")); render(); } catch (x) { say($("#cm"), x.message); }
   };
   if ($("#ldel")) $("#ldel").onclick = async () => { await del("/api/cabinet/logo"); render(); };
+  if ($("#cvdel")) $("#cvdel").onclick = async () => { await del("/api/cabinet/cover"); render(); };
+  $("#cvf").onchange = e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (!/^image\/(png|jpeg)$/.test(f.type)) return say($("#cm"), T("Обложка: только JPG или PNG"));
+    if (f.size > 2 * 1024 * 1024) return say($("#cm"), T("Картинка больше 2 МБ — уменьшите её"));
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = async () => {
+      URL.revokeObjectURL(url);
+      if (im.naturalWidth !== 1280 || im.naturalHeight !== 720) return say($("#cm"), T("Нужен размер ровно 1280 × 720 пикселей, а у этой картинки {w} × {h}", {w: im.naturalWidth, h: im.naturalHeight}));
+      try { await api("/api/cabinet/cover", f); toast(T("Обложка загружена")); render(); } catch (x) { say($("#cm"), x.message); }
+    };
+    im.src = url;
+  };
   $("#cf").onsubmit = async e => {
     e.preventDefault();
     const f = new FormData(e.target), body = Object.fromEntries(f);

@@ -6,7 +6,7 @@ function bizCard(b) {
   const tags = [b.featured || b.pinned ? `<span class="pill warn">★ ${esc(T("Рекомендуем"))}</span>` : "",
     b.offers ? `<span class="pill acc">${b.offers} ${esc(plural(b.offers, ["акция", "акции", "акций"], ["offer", "offers"]))}</span>` : "",
     b.booking_on ? `<span class="pill">${esc(T("Запись онлайн"))}</span>` : ""].join("");
-  return `<a class="bcard" href="#/b/${encodeURIComponent(b.slug)}">
+  return `<a class="bcard${b.cover ? " has-cover" : ""}" href="#/b/${encodeURIComponent(b.slug)}">${b.cover ? `<img class="bcover" src="${esc(fileUrl(b.cover))}" alt="" loading="lazy" width="1280" height="720">` : ""}
     <div class="bhead">${logoHtml(b)}<div><b>${esc(b.name)}</b><span class="muted small">${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</span></div></div>
     ${b.rating && b.rating.count ? `<span class="rate">${stars(b.rating.avg)} <b>${fmtAvg(b.rating.avg)}</b> <span class="muted">(${b.rating.count})</span></span>` : ""}
     ${b.short ? `<p>${esc(b.short)}</p>` : ""}<div class="bfoot">${tags}</div></a>`;
@@ -73,7 +73,8 @@ ROUTES.offers = async view => {
 /* «Где нас найти»: все адреса с флагом страны и ссылкой на карту + отметка «онлайн» */
 function placesBlock(b) {
   if (!b.locations.length && !b.online) return "";
-  const map = p => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([p.address, p.city, p.country && countryName(p.country)].filter(Boolean).join(", "));
+  // точная ссылка от бизнеса; если её нет — поиск по адресу
+  const map = p => p.map_url || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([p.address, p.city, p.country && countryName(p.country)].filter(Boolean).join(", "));
   return `<section class="panel"><h2>${esc(T("Где нас найти"))}</h2><ul class="places">
     ${b.locations.map(p => `<li><span class="fl">${flag(p.country) || "📍"}</span><div><b>${esc(p.city)}</b>${p.country ? `<span class="muted">, ${esc(countryName(p.country))}</span>` : ""}
       ${p.address ? `<br><span class="muted small">${esc(p.address)}</span>` : ""}
@@ -93,7 +94,7 @@ ROUTES.b = async (view, [slug]) => {
     b.website && `<div class="field"><span>${esc(T("Сайт"))}</span><a class="tel" href="${esc(b.website)}" target="_blank" rel="noopener nofollow">${esc(b.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ↗</a></div>`].filter(Boolean).join("");
   const preview = {empty: "Карточка появится в каталоге, когда вы заполните «Коротко — чем вы полезны» в кабинете. Сейчас её видите только вы", pending: "Карточка на проверке — её видите только вы", blocked: "Карточка заблокирована — её видите только вы", paused: "Карточка на паузе — её видите только вы"}[b.preview];
   view.innerHTML = `${backBar()}${preview ? `<p class="note preview">${esc(T(preview))}</p>` : ""}
-    <article class="bpage" style="--c:${esc(b.color)}"><div class="cover"></div><div class="inner">
+    <article class="bpage" style="--c:${esc(b.color)}"><div class="cover${b.cover ? " has-img" : ""}">${b.cover ? `<img src="${esc(fileUrl(b.cover))}" alt="" width="1280" height="720">` : ""}</div><div class="inner">
       ${logoHtml(b, "lg")}
       <h1>${esc(b.name)}</h1>
       <p class="muted" style="margin:4px 0 0">${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</p>
@@ -139,7 +140,7 @@ ROUTES.b = async (view, [slug]) => {
   view.onclick = e => {
     const a = e.target.closest("a[href]"); if (!a || b.preview) return;
     const h = a.getAttribute("href");
-    const kind = h.startsWith("tel:") ? "call" : h.startsWith("mailto:") ? "email" : h.includes("google.com/maps") ? "map"
+    const kind = h.startsWith("tel:") ? "call" : h.startsWith("mailto:") ? "email" : /google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/.test(h) ? "map"
       : h === b.pay_url ? "pay" : h === b.ios_url ? "ios" : h === b.android_url ? "android" : h === b.website ? "site" : "";
     if (kind) track(slug, kind);
   };

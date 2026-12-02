@@ -500,6 +500,7 @@ window.EN = {
 "Аналитика": "Analytics",
 "{n} дней": "{n} days",
 "Всё время": "Lifetime",
+"Бизнес удалён: {b}": "Business deleted: {b}",
 "Другие поисковики": "Other search engines",
 "QR-код": "QR code",
 "Поделились клиенты": "Shared by customers",

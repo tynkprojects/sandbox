@@ -11,7 +11,7 @@ ROUTES.manage = async (view, [id, tab]) => {
 
 ROUTES.cabinet = async (view, [tab], asId) => {
   const me = S.meta.me;
-  if (!me) return go("#/login", true);
+  if (!me) { try { sessionStorage.setItem("sb_after", location.hash); } catch { /* не страшно */ } return go("#/login", true); }  // ссылка из письма: после входа — туда же
   if (me.role === "owner" && !asId) return go("#/admin", true);
   const d = await api("/api/cabinet"), b = d.business;
   const base = asId ? `manage/${asId}` : "cabinet";
@@ -306,7 +306,7 @@ async function cabBilling(el, d, tries = 0) {
     <div class="row" style="margin-top:14px">
       ${s.price && !live ? `<button class="btn" id="bpay">${esc(T("Оплатить — {m}", {m: money(s.price)}))}</button>` : ""}
       ${s.has_customer ? `<button class="btn ghost" id="bportal">${esc(T("Управлять оплатой"))}</button>` : ""}</div>
-    <p class="muted small" style="margin:10px 0 0">${esc(T("Оплата и данные карты — на защищённой странице Stripe; мы карту не видим. В «Управлять оплатой» — смена карты, счета и отмена подписки (действует до конца оплаченного месяца). Сменить тариф — напишите команде."))}</p>`}
+    <p class="muted small" style="margin:10px 0 0">${esc(T(asTeam ? "Оплата и данные карты — на защищённой странице Stripe; мы карту не видим. В «Управлять оплатой» — смена карты, счета и отмена подписки (действует до конца оплаченного месяца). При смене тарифа владельцу уходит письмо." : "Оплата и данные карты — на защищённой странице Stripe; мы карту не видим. В «Управлять оплатой» — смена карты, счета и отмена подписки (действует до конца оплаченного месяца). Сменить тариф — напишите команде."))}</p>`}
     <p class="msg" id="bm"></p></section>`;
   const go2 = (path, btn) => busy(btn, async () => {
     try { location.href = (await api(path, {back})).url; } catch (x) { say($("#bm"), x.message); }
@@ -316,7 +316,7 @@ async function cabBilling(el, d, tries = 0) {
     const plan = e.target.plan.value;
     if (plan === s.plan) return;
     busy($("#tplan button"), async () => {
-      try { await put(`/api/admin/businesses/${asTeam}`, {plan}); toast(T("Тариф изменён — бизнес видит его на вкладке «Оплата»")); render(); }
+      try { await put(`/api/admin/businesses/${asTeam}`, {plan}); toast(T("Тариф изменён — владельцу отправлено письмо")); render(); }
       catch (x) { say($("#bm"), x.message); }
     });
   };

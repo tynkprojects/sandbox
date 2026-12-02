@@ -186,7 +186,7 @@ function afterAuth(role) {
   } else go(homeFor(role), true);
 }
 function takeReturn(fallback) { let h = ""; try { h = sessionStorage.getItem("sb_after") || ""; sessionStorage.removeItem("sb_after"); } catch { /* нет */ } return h || fallback; }
-const homeFor = role => role === "owner" ? "#/admin" : role === "business" ? "#/cabinet" : takeReturn("#/");  // категории хранятся по-русски, показываем на языке страницы
+const homeFor = role => role === "owner" ? "#/admin" : role === "business" ? (h => h.startsWith("#/cabinet") ? h : "#/cabinet")(takeReturn("")) : takeReturn("#/");  // бизнес из письма — сразу на нужную вкладку кабинета  // категории хранятся по-русски, показываем на языке страницы
 
 /* маршруты: #/, #/offers, #/b/slug, #/login, #/join[/КОД], #/reset/ТОКЕН, #/cabinet[/вкладка], #/admin[/вкладка] */
 const ROUTES = {};

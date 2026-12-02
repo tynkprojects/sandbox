@@ -68,7 +68,7 @@ async function admBusinesses(el) {
         if (btn.dataset.st === "blocked" && !confirm(T("Заблокировать «{n}»? Карточка исчезнет из каталога, вход в кабинет закроется.", {n: b.name}))) return;
         await put(`/api/admin/businesses/${b.id}`, {status: btn.dataset.st}); render();
       });
-      $("[data-plan]", row).onchange = async e => { await put(`/api/admin/businesses/${b.id}`, {plan: e.target.value}); toast(T("Тариф изменён")); };
+      $("[data-plan]", row).onchange = async e => { await put(`/api/admin/businesses/${b.id}`, {plan: e.target.value}); toast(T("Тариф изменён — владельцу отправлено письмо")); };
       $("[data-feat]", row).onclick = async () => { await put(`/api/admin/businesses/${b.id}`, {featured: !b.featured}); render(); };
       $("[data-reset]", row).onclick = async () => {
         const r = await api(`/api/admin/businesses/${b.id}/reset`, {});

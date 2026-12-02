@@ -616,3 +616,20 @@ body.closed #nav,body.closed .foot a[href="#/join"],body.closed #backbar,body.cl
 .lpick-menu button:hover,.lpick-menu button.on{background:var(--card-2)}.lpick-menu button.on{font-weight:700}
 @media (max-width:420px){.lpick-cur{height:32px;padding:0 8px;gap:4px}.lpick-cur span{display:none}}
 .ed-lp{display:flex;align-items:center;gap:8px;flex:none}
+
+/* статистика: стрелки к прошлому периоду, воронка, «когда смотрят» */
+.kpi .dl{display:inline-block;margin-left:6px;font-size:.72rem;font-weight:700;color:var(--muted);vertical-align:middle}
+.kpi .dl.up{color:var(--ok)}.kpi .dl.down{color:var(--bad)}
+.kpis.mini .kpi b{font-size:1.3rem}
+.st-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.st-grid .panel{margin:0}
+@media (max-width:760px){.st-grid{grid-template-columns:1fr}}
+.funnel{display:grid;gap:10px;margin-top:8px}.fn{display:grid;grid-template-columns:minmax(120px,170px) 1fr 74px;gap:10px;align-items:center;font-size:.9rem}
+.fn b small{font-weight:500}
+.big-num{font:700 2rem var(--font);margin:6px 0 4px;color:var(--ink)}
+.when{display:grid;grid-template-columns:1fr 2fr;gap:18px}@media (max-width:640px){.when{grid-template-columns:1fr}}
+.cols7,.cols24{display:flex;align-items:flex-end;gap:4px;height:110px;padding-bottom:18px;position:relative}
+.cols7>div,.cols24>div{flex:1;height:100%;display:flex;align-items:flex-end;position:relative}
+.cols7 i,.cols24 i{display:block;width:100%;min-height:2px;background:var(--accent);border-radius:4px 4px 0 0;opacity:.85}
+.cols7 span,.cols24 span{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--muted);white-space:nowrap}
+.src-links{margin-top:10px}.src-links summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.9rem}.src-links .list{margin-top:8px}
+.fn .bar-wrap{height:12px;border-radius:99px;background:var(--card-2);overflow:hidden}.fn .bar-wrap i{display:block;height:100%;border-radius:99px;background:var(--accent)}

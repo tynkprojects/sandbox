@@ -384,24 +384,83 @@ async function cabBilling(el, d, tries = 0) {
 
 /* аналитика бизнеса: период, строка цифр, график просмотров по дням, нажатия по видам */
 const STAT_KINDS = [["call", "Позвонить"], ["site", "Сайт"], ["pay", "Оплатить"], ["ios", "App Store"], ["android", "Google Play"], ["map", "Открыть на карте"], ["email", "Почта"]];
+/* Статистика бизнеса: что дал сайт – просмотры и действия с прошлым периодом, воронка, ценность заявок, откуда пришли,
+   кто и когда смотрит, приложение на экране, сравнение с похожими. Только счётчики, без данных людей */
+const SRC_NAMES = {instagram: "Instagram", facebook: "Facebook", telegram: "Telegram", whatsapp: "WhatsApp", tiktok: "TikTok", google: "Google",
+  search: "Другие поисковики", qr: "QR-код", share: "Поделились клиенты", sandbox: "Каталог Sandbox", direct: "Напрямую (ссылка, закладка)", other: "Другие сайты"};
+const LANG_NAMES = {en: "Английский", el: "Греческий", ru: "Русский", other: "Другие языки"};
+function delta(cur, prev) {  // стрелка к прошлому периоду: ↑ 40% / ↓ 10% / новое
+  if (!prev && !cur) return "";
+  if (!prev) return `<span class="dl up">${esc(T("новое"))}</span>`;
+  const p = Math.round((cur - prev) / prev * 100);
+  return p ? `<span class="dl ${p > 0 ? "up" : "down"}">${p > 0 ? "↑" : "↓"} ${Math.abs(p)}%</span>` : `<span class="dl">=</span>`;
+}
+function bars(obj, names, total) {  // горизонтальные полосы: подпись · полоса · число и доля
+  const rows = Object.entries(obj).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) return `<p class="muted small">${esc(T("Пока нет данных – появятся с новыми просмотрами."))}</p>`;
+  const max = rows[0][1];
+  return `<div class="hbars geo">${rows.map(([k, n]) => `<div class="hb"><span>${esc(T(names[k] || k))}</span><span class="bar-wrap"><i style="width:${Math.round(n / max * 100)}%"></i></span><b>${n} <small class="muted">${Math.round(n / total * 100)}%</small></b></div>`).join("")}</div>`;
+}
 async function cabStats(el, d, p = PERIOD) {
   el.innerHTML = `<div class="loading">${esc(T("Загружаем…"))}</div>`;
-  const st = await api(`/api/cabinet/stats?${periodQ(p)}`), t = st.totals;
-  const clicks = STAT_KINDS.reduce((n, [k]) => n + t[k], 0);
-  const conv = t.view ? Math.round((clicks + t.booking) / t.view * 100) : null;
-  const k = (n, label, hint) => `<div class="kpi" title="${esc(hint ? T(hint) : "")}"><b>${n}</b><small>${esc(T(label))}</small></div>`;
+  const st = await api(`/api/cabinet/stats?${periodQ(p)}`), t = st.totals, pv = st.prev, dm = st.dims;
+  const clicks = STAT_KINDS.reduce((n, [k]) => n + t[k], 0), pclicks = STAT_KINDS.reduce((n, [k]) => n + (pv[k] || 0), 0);
+  const actions = clicks + t.booking;
+  const k = (n, label, dl, hint) => `<div class="kpi" title="${esc(hint ? T(hint) : "")}"><b>${n}</b>${dl || ""}<small>${esc(T(label))}</small></div>`;
+  const val = st.value, money = n => `€${n.toLocaleString(LOCALE())}`;
+  const dimTotal = Object.values(dm.src).reduce((a, b) => a + b, 0);
+  const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
+  const days = Array.from({length: 7}, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(LOCALE(), {weekday: "short"}));  // 1 января 2024 – понедельник
+  const maxH = Math.max(1, ...dm.hour), maxD = Math.max(1, ...dm.dow);
+  const funnel = [["Просмотры", t.view], ["Нажали на контакты и ссылки", clicks], ["Оставили заявку", t.booking]];
   el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
-      <p class="muted" style="margin:0">${esc(T("Сколько людей открыли вашу страницу и что нажали. Свои просмотры не считаются."))}</p>
+      <p class="muted" style="margin:0">${esc(T("Что дал вам сайт за период. Стрелки – сравнение с таким же периодом до этого. Свои просмотры и роботы не считаются."))}</p>
       ${periodBar(p, st)}</div>
-    <div class="kpis stats-kpis">${k(t.view, "Просмотров страницы", "Один человек считается один раз в день")}${k(clicks, "Нажатий на контакты и ссылки")}${k(t.booking, "Заявок на запись")}
-      ${k(conv == null ? "–" : conv + "%", "Сделали действие после просмотра", "Нажатия и заявки, делённые на просмотры")}${k(t.reviews, "Новых отзывов")}${k(st.rating.avg ? fmtAvg(st.rating.avg) + " ★" : "–", "Рейтинг")}</div>
+    <div class="kpis stats-kpis">${k(t.view, "Просмотров", delta(t.view, pv.view), "Один человек считается один раз за визит")}${k(st.uniq, "Разных людей", "", "По обезличенному отпечатку на сутки")}
+      ${k(clicks, "Нажатий: звонок, маршрут, сайт…", delta(clicks, pclicks))}${k(t.booking, "Заявок с сайта", delta(t.booking, pv.booking))}
+      ${k(val.sum ? "≈ " + money(val.sum) : "–", "Ценность заявок", "", "Оценка по ценам с вашего сайта: позиция × гостей, если цена за человека. Это не оплата, а примерная сумма заявок")}
+      ${k(t.install || 0, "Поставили приложение", delta(t.install || 0, pv.install || 0), "Добавили ваш сайт на экран телефона")}</div>
     <section class="panel"><h3>${esc(T("Просмотры по дням"))}</h3>
       ${t.view ? lineChart(st.days.map(x => ({day: x.day, n: x.view})), viewWord)
         : `<p class="muted" style="margin:8px 0 0">${esc(T("Пока просмотров нет. Поделитесь ссылкой на свою страницу – данные появятся здесь."))}</p>`}</section>
+    <div class="st-grid">
+      <section class="panel"><h3>${esc(T("Путь клиента"))}</h3><div class="funnel">${funnel.map(([n, v], i) => `<div class="fn"><span>${esc(T(n))}</span>
+          <span class="bar-wrap"><i style="width:${t.view ? Math.max(v ? 3 : 0, Math.round(v / t.view * 100)) : 0}%"></i></span><b>${v}${i ? ` <small class="muted">${pct(v, funnel[i - 1][1])}</small>` : ""}</b></div>`).join("")}</div>
+        <p class="muted small" style="margin:8px 0 0">${esc(T("Проценты – сколько дошло до следующего шага."))}</p></section>
+      <section class="panel"><h3>${esc(T("Ценность заявок"))}</h3>
+        ${val.valued || val.unvalued ? `<p class="big-num">${val.sum ? "≈ " + money(val.sum) : "–"}</p>
+          <p class="muted small" style="margin:0">${esc(T("Оценено заявок: {a} из {b}. Считаем по ценам с вашего сайта: позиция × число гостей, если цена за человека. Это примерная сумма, а не оплата.", {a: val.valued, b: val.valued + val.unvalued}))}</p>`
+          : `<p class="muted small">${esc(T("Пока заявок нет. Когда клиенты запишутся через сайт, здесь будет примерная сумма их заказов."))}</p>`}</section>
+    </div>
+    <section class="panel" style="margin-top:12px"><h3>${esc(T("Откуда пришли"))}</h3>${bars(dm.src, SRC_NAMES, dimTotal)}
+      ${b_links(d)}</section>
     ${geoBlock(st.geo)}
+    <div class="st-grid">
+      <section class="panel"><h3>${esc(T("Язык телефона"))}</h3>${bars(dm.lang, LANG_NAMES, dimTotal)}</section>
+      <section class="panel"><h3>${esc(T("Новые и вернувшиеся"))}</h3>${bars(dm.visitor, {new: "Пришли впервые", returning: "Вернулись снова"}, dimTotal)}
+        ${bars(dm.device, {mobile: "С телефона", desktop: "С компьютера", other: "Другое"}, dimTotal).replace('class="hbars geo"', 'class="hbars geo" style="margin-top:10px"')}</section>
+    </div>
+    <section class="panel" style="margin-top:12px"><h3>${esc(T("Когда смотрят"))} <small class="muted">${esc(T("по времени Кипра"))}</small></h3>
+      ${dimTotal ? `<div class="when"><div><p class="muted small">${esc(T("По дням недели"))}</p><div class="cols7">${dm.dow.map((n, i) => `<div title="${n}"><i style="height:${Math.round(n / maxD * 100)}%"></i><span>${esc(days[i])}</span></div>`).join("")}</div></div>
+        <div><p class="muted small">${esc(T("По часам"))}</p><div class="cols24">${dm.hour.map((n, i) => `<div title="${i}:00 – ${n}"><i style="height:${Math.round(n / maxH * 100)}%"></i>${i % 6 === 0 ? `<span>${i}</span>` : ""}</div>`).join("")}</div></div></div>
+        <p class="muted small" style="margin:8px 0 0">${esc(T("Подсказка: выкладывайте акции и посты чуть раньше часов, когда вас смотрят чаще всего."))}</p>`
+        : `<p class="muted small">${esc(T("Пока нет данных – появятся с новыми просмотрами."))}</p>`}</section>
+    <section class="panel" style="margin-top:12px"><h3>${esc(T("Приложение на экране телефона"))}</h3>
+      <div class="kpis mini">${k(t.install_shown || 0, "Показали предложение установить")}${k(t.install || 0, "Установили")}${k(t.app_open || 0, "Открыли как приложение", "", "Это ваши постоянные клиенты: открывают вас с экрана телефона")}</div></section>
+    ${st.bench ? `<section class="panel" style="margin-top:12px"><h3>${esc(T("Сравнение с похожими"))}</h3><p style="margin:0">${st.bench.views_better == null ? esc(T("Похожих бизнесов с просмотрами: {n}. Сравнение появится, когда у вас будут просмотры.", {n: st.bench.peers}))
+        : esc(T("Среди {n} похожих бизнесов вас смотрят больше, чем {v}% из них; действий после просмотра – больше, чем у {c}%.", {n: st.bench.peers, v: st.bench.views_better, c: st.bench.conv_better}))}</p>
+      <p class="muted small" style="margin:6px 0 0">${esc(T("Обезличенно: сравниваем только с бизнесами той же категории."))}</p></section>` : ""}
     <section class="panel" style="margin-top:12px"><h3>${esc(T("Что нажимали"))}</h3>
       <div class="hbars">${STAT_KINDS.map(([key, label]) => `<div class="hb"><span>${esc(T(label))}</span><span class="bar-wrap"><i style="width:${clicks ? Math.round(t[key] / Math.max(...STAT_KINDS.map(([x]) => t[x])) * 100) : 0}%"></i></span><b>${t[key]}</b></div>`).join("")}</div></section>`;
   periodWire(el, p, np => cabStats(el, d, np));
+  $$(".src-copy", el).forEach(x => x.onclick = () => copy(x.dataset.u));
+}
+// ссылки с меткой: чтобы в «Откуда пришли» было видно Instagram, QR-код и т.п. даже там, где браузер не сообщает, откуда переход
+function b_links(d) {
+  const u = d.business.landing_url; if (!u) return "";
+  const L = [["Для Instagram (шапка профиля, сторис)", "ig"], ["Для QR-кода на столе, витрине, флаере", "qr"], ["Для Facebook", "fb"], ["Для Telegram и WhatsApp-рассылки", "tg"]];
+  return `<details class="src-links"><summary>${esc(T("Ссылки с меткой – чтобы точно видеть, откуда пришли"))}</summary><div class="list">${L.map(([n, s]) => `<div class="item"><div><b>${esc(T(n))}</b>
+    <p class="muted small" style="margin:2px 0 0">${esc(u)}/?s=${s}</p></div><button type="button" class="btn ghost sm src-copy" data-u="${esc(u)}/?s=${s}">${esc(T("Скопировать"))}</button></div>`).join("")}</div></details>`;
 }
 
 /* Команда: партнёры по бизнесу со своим входом. Управляют кабинетом наравне; добавляет и удаляет только основной владелец.

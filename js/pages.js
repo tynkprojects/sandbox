@@ -95,11 +95,12 @@ ROUTES.b = async (view, [slug]) => {
   const b = await api(`/api/b/${encodeURIComponent(slug || "")}`);
   document.title = `${b.name} — ${T("Песочница")}`;
   const ext = (url, label) => url ? `<a class="btn ghost sm" href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(label)} ↗</a>` : "";
-  const links = ext(b.website, T("Сайт")) + ext(b.ios_url, "App Store") + ext(b.android_url, "Google Play");
+  const site = b.landing_url || b.website;  // наш лендинг важнее собственного сайта бизнеса
+  const links = ext(site, T("Сайт")) + ext(b.ios_url, "App Store") + ext(b.android_url, "Google Play");
   const contacts = [
     b.phone && `<div class="field"><span>${esc(T("Телефон"))}</span><span class="tel">${esc(b.phone)}</span></div>`,
     b.email && `<div class="field"><span>${esc(T("Почта"))}</span><a class="tel" href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>`,
-    b.website && `<div class="field"><span>${esc(T("Сайт"))}</span><a class="tel" href="${esc(b.website)}" target="_blank" rel="noopener nofollow">${esc(b.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ↗</a></div>`].filter(Boolean).join("");
+    site && `<div class="field"><span>${esc(T("Сайт"))}</span><a class="tel" href="${esc(site)}" target="_blank" rel="noopener${b.landing_url ? "" : " nofollow"}">${esc(site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ↗</a></div>`].filter(Boolean).join("");
   const preview = {empty: "Карточка появится в каталоге, когда вы заполните «Коротко — чем вы полезны» в кабинете. Сейчас её видите только вы", pending: "Карточка на проверке — её видите только вы", blocked: "Карточка заблокирована — её видите только вы", paused: "Карточка на паузе — её видите только вы", suspended: "Кабинет приостановлен: тариф не оплачен. Карточку сейчас видите только вы"}[b.preview];
   view.innerHTML = `${backBar()}${preview ? `<p class="note preview">${esc(T(preview))}</p>` : ""}
     <article class="bpage" style="--c:${esc(b.color)}"><div class="cover${b.cover ? " has-img" : ""}">${b.cover ? `<img src="${esc(fileUrl(b.cover))}" alt="" width="1280" height="720">` : ""}</div><div class="inner">
@@ -157,7 +158,7 @@ ROUTES.b = async (view, [slug]) => {
     const a = e.target.closest("a[href]"); if (!a || b.preview) return;
     const h = a.getAttribute("href");
     const kind = h.startsWith("tel:") ? "call" : h.startsWith("mailto:") ? "email" : /google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/.test(h) ? "map"
-      : h === b.pay_url ? "pay" : h === b.ios_url ? "ios" : h === b.android_url ? "android" : h === b.website ? "site" : "";
+      : h === b.pay_url ? "pay" : h === b.ios_url ? "ios" : h === b.android_url ? "android" : h === site ? "site" : "";
     if (kind) track(slug, kind);
   };
   if ($("#to-book")) $("#to-book").onclick = e => { e.preventDefault(); $("#book").scrollIntoView({behavior: "smooth"}); $("#bk [name=name]").focus({preventScroll: true}); };

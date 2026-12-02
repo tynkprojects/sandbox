@@ -3,12 +3,13 @@
 const BIZ_ST = {pending: ["warn", "На проверке"], active: ["ok", "В каталоге"], blocked: ["bad", "Заблокирован"]};
 const bizPill = s => `<span class="pill ${BIZ_ST[s][0]}">${esc(T(BIZ_ST[s][1]))}</span>`;
 
-ROUTES.admin = async (view, [tab, sub]) => {
+ROUTES.admin = async (view, [tab, sub, sub2]) => {
   const me = S.meta.me;
   if (!me) return go("#/login", true);
   if (me.role !== "owner") return go("#/cabinet", true);
   tab = tab || "overview";
-  if (tab === "applications" && sub) return admFounder(view, sub);  // карточка заявки / новый фаундер — отдельной страницей
+  if (tab === "applications" && sub) return admFounder(view, sub);
+  if (tab === "businesses" && sub && sub2 === "history") return admHistory(view, sub);  // архив событий бизнеса — отдельной страницей  // карточка заявки / новый фаундер — отдельной страницей
   const ov = await api("/api/admin/overview");
   view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(T("Админка Песочницы"))}</h1><p class="lead">${esc(T("Все участники, акции и обращения"))} · ${esc(me.email)}</p></div>
       <button class="btn ghost sm" id="out">${esc(T("Выйти"))}</button></section>
@@ -58,6 +59,7 @@ async function admBusinesses(el) {
         ${b.status !== "blocked" ? `<button class="btn danger sm" data-st="blocked">${esc(T("Заблокировать"))}</button>` : ""}
         <button class="btn ghost sm" data-feat>${esc(T(b.featured ? "Убрать ★" : "★ Рекомендовать"))}</button>
         <button class="btn ghost sm" data-reset>${esc(T("Ссылка на пароль"))}</button>
+        <a class="btn ghost sm" href="#/admin/businesses/${b.id}/history">${esc(T("История"))}</a>
       </div></div>`).join("") || `<div class="empty"><h3>${esc(T("Здесь пока никого"))}</h3><p>${esc(T("Кабинеты фаундеров создаются во вкладке «Запросы»."))}</p></div>`;
     $$("#bl .item[data-id]").forEach(row => {
       const b = d.items.find(x => x.id === +row.dataset.id);
@@ -283,4 +285,28 @@ async function admPlans(el) {
   };
   $$(".plan-form", el).forEach(wire);
   $("#padd").onclick = () => { $("#pnew").innerHTML = `<div class="panel" style="margin-bottom:10px">${form()}</div>`; const f = $("#pnew form"); wire(f); $("[data-cancel]", f).onclick = () => { $("#pnew").innerHTML = ""; }; f.key.focus(); };
+}
+
+/* История бизнеса: все события (карточка, акции, заявки, отзывы, аккаунт, действия команды), фильтр по типу, порциями по 100 */
+const HIST_KINDS = [["", "Все"], ["card", "Карточка"], ["offer", "Акции"], ["booking", "Заявки"], ["review", "Отзывы"], ["account", "Аккаунт"], ["team", "Команда"]];
+const WHO_ROLE = {owner: "команда", business: "фаундер", customer: "покупатель"};
+async function admHistory(view, bid, kind = "") {
+  const d = await api(`/api/admin/businesses/${bid}/history?kind=${kind}`), b = d.business;
+  const total = Object.values(d.counts).reduce((a, n) => a + n, 0);
+  const row = l => `<li><time>${esc(fmtDate(l.at))}</time><span class="hk">${esc(T((HIST_KINDS.find(([k]) => k === l.kind) || ["", ""])[1]))}</span><span>${esc(logText(l.action))}
+      <span class="muted"> · ${esc(l.name ? `${l.name} (${T(WHO_ROLE[l.role] || "")})` : T("клиент без входа"))}</span></span></li>`;
+  view.innerHTML = `${backBar("#/admin/businesses")}<section class="hero"><div><h1>${esc(T("История: {n}", {n: b.name}))}</h1>
+      <p class="lead">${esc(T("Все события бизнеса с {d}. В общий журнал на «Обзоре» попадают только действия команды.", {d: fmtDate(b.created)}))}</p></div>
+      <a class="btn ghost sm" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Страница"))}</a></section>
+    <div class="seg hist-f" id="hf">${HIST_KINDS.map(([k, n]) => `<button data-k="${k}" class="${k === kind ? "on" : ""}">${esc(T(n))} <span class="cnt">${k ? d.counts[k] || 0 : total}</span></button>`).join("")}</div>
+    <section class="panel" style="margin-top:10px"><ul class="log hist" id="hl">${d.items.map(row).join("") || `<li class="muted">${esc(T("Событий пока нет"))}</li>`}</ul>
+      ${d.more ? `<button class="btn ghost sm" id="hmore" style="margin-top:10px">${esc(T("Показать ещё"))}</button>` : ""}</section>`;
+  $$("#hf button").forEach(x => x.onclick = () => admHistory(view, bid, x.dataset.k));
+  let last = d.items.length ? d.items.at(-1).id : 0;
+  const more = $("#hmore");
+  if (more) more.onclick = async () => {
+    const m = await api(`/api/admin/businesses/${bid}/history?kind=${kind}&before=${last}`);
+    $("#hl").insertAdjacentHTML("beforeend", m.items.map(row).join("")); last = m.items.length ? m.items.at(-1).id : last;
+    if (!m.more) more.remove();
+  };
 }

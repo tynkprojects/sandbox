@@ -353,6 +353,9 @@ async function checkUpdate() {
     }
   } catch { /* нет сети – проверим в следующий раз */ }
 }
+// Числовые поля: колёсико и стрелки ↑/↓ не меняют число (случайно сдвигалась цена). Колёсико прокручивает страницу.
+document.addEventListener("wheel", e => { const el = document.activeElement; if (el && el.type === "number" && e.target === el) el.blur(); }, { passive: true });
+document.addEventListener("keydown", e => { if ((e.key === "ArrowUp" || e.key === "ArrowDown") && e.target.type === "number") e.preventDefault(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 
 window.addEventListener("hashchange", () => { if (NAV.skip) NAV.skip = false; else NAV.steps++; render(); window.scrollTo(0, 0); });

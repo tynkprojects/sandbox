@@ -20,7 +20,7 @@ function offerCard(o, withBiz = true) {
     ${o.title || o.price ? `<h3><span>${esc(o.title)}</span>${o.price ? `<span class="price">${esc(o.price)}</span>` : ""}</h3>` : ""}
     ${o.text ? `<p>${esc(o.text)}</p>` : ""}
     ${o.until ? `<span class="muted small">${esc(T("До {d}", {d: fmtDay(o.until)}))}</span>` : ""}
-    ${withBiz ? `<a class="by" href="#/b/${encodeURIComponent(o.slug)}">${logoHtml({logo: o.logo, color: o.color, name: o.biz})}<span><b>${esc(o.biz)}</b>${placeLabel(o) ? " · " + esc(placeLabel(o)) : ""}</span><span class="more">${esc(T("О бизнесе"))} →</span></a>` : ""}
+    ${withBiz ? `<a class="by" href="#/b/${encodeURIComponent(o.slug)}" data-offer="${o.id || ""}" data-slug="${esc(o.slug)}">${logoHtml({logo: o.logo, color: o.color, name: o.biz})}<span><b>${esc(o.biz)}</b>${placeLabel(o) ? " · " + esc(placeLabel(o)) : ""}</span><span class="more">${esc(T("О бизнесе"))} →</span></a>` : ""}
   </article>`;
 }
 
@@ -59,6 +59,7 @@ ROUTES.catalog = async view => {
 };
 
 ROUTES.offers = async view => {
+  view.onclick = e => { const a = e.target.closest(".by[data-offer]"); if (a && a.dataset.offer) track(a.dataset.slug, "offer_open", {offer: +a.dataset.offer}); };
   view.innerHTML = `<section class="hero"><div><h1>${esc(T("Акции и предложения"))}</h1><p class="lead">${esc(T("Свежие скидки и спецпредложения бизнесов сообщества. Условия — у самого бизнеса."))}</p></div></section>
     ${catChips()}<div id="list"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
   const load = async () => {
@@ -137,6 +138,14 @@ ROUTES.b = async (view, [slug]) => {
   const vk = `sb_v_${slug}_${new Date().toISOString().slice(0, 10)}`;
   let seen = false; try { seen = !!localStorage.getItem(vk); localStorage.setItem(vk, "1"); } catch { /* считаем без памяти */ }
   if (!seen && !b.preview) track(slug, "view");
+  // время на странице: отправляем один раз — при уходе со страницы (другой маршрут, закрытие вкладки, сворачивание)
+  if (!b.preview) {
+    const t0 = Date.now(); let sent = false;
+    const leave = () => { if (sent) return; sent = true; const sec = Math.round((Date.now() - t0) / 1000); if (sec >= 1) track(slug, "time", {sec: Math.min(sec, 1800)});
+      window.removeEventListener("hashchange", leave); window.removeEventListener("pagehide", leave); document.removeEventListener("visibilitychange", hid); };
+    const hid = () => { if (document.visibilityState === "hidden") leave(); };
+    window.addEventListener("hashchange", leave); window.addEventListener("pagehide", leave); document.addEventListener("visibilitychange", hid);
+  }
   view.onclick = e => {
     const a = e.target.closest("a[href]"); if (!a || b.preview) return;
     const h = a.getAttribute("href");

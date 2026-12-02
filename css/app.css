@@ -484,3 +484,11 @@ body{overflow-x:clip}
 .manage-note{margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 /* блоки рядом в колонках — без вертикального отступа соседа */
 .cols>.panel+.panel,.cols>section+section{margin-top:0}
+/* таблицы аналитики */
+.tbl-wrap{overflow-x:auto;margin-top:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child,#ot th:nth-child(2),#ot td:nth-child(2){text-align:left}
+.tbl th{font-size:.76rem;color:var(--muted);font-weight:600;cursor:pointer;user-select:none}
+.tbl th.on{color:var(--ink)}.tbl th.on::after{content:" ↓"}
+.tbl tbody tr:hover{background:var(--card-2)}

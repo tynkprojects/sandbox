@@ -117,9 +117,9 @@ function bulk(list, actions) {
 }
 
 /* аналитика: счётчик события на странице бизнеса (без личных данных); keepalive — успевает уйти при переходе по ссылке */
-function track(slug, kind) {
+function track(slug, kind, extra = {}) {
   try { fetch(API + "/api/track", {method: "POST", credentials: "include", keepalive: true,
-    headers: {"X-Sandbox": "1", "Content-Type": "application/json"}, body: JSON.stringify({slug, kind})}).catch(() => {}); } catch { /* не мешаем странице */ }
+    headers: {"X-Sandbox": "1", "Content-Type": "application/json"}, body: JSON.stringify({slug, kind, ...extra})}).catch(() => {}); } catch { /* не мешаем странице */ }
 }
 const put = (p, b) => api(p, b, "PUT");
 const del = p => api(p, undefined, "DELETE");

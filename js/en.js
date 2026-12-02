@@ -624,5 +624,14 @@ window.EN = {
 "Обложка: нужен размер ровно 1280 × 720 пикселей": "Cover: the size must be exactly 1280 × 720 pixels",
 "Ссылка на карту": "Map link",
 "Ссылка на карту: вставьте ссылку из Google Maps («Поделиться» → «Копировать ссылку»)": "Map link: paste a link from Google Maps (“Share” → “Copy link”)",
-"Обложка убрана": "Cover removed"
+"Обложка убрана": "Cover removed",
+"Вы в кабинете «{b}» как команда Песочницы. Все изменения запишутся в его историю от вашего имени.": "You're in “{b}”'s account as the Sandbox team. All changes go into its history under your name.",
+"← В Админку": "← To admin",
+"Управлять": "Manage",
+"Мода": "Fashion",
+"Недвижимость": "Real estate",
+"Бизнес и стартапы": "Business & startups",
+"Юристы": "Lawyers",
+"Мероприятия": "Events",
+"Черновик: нет описания": "Draft: no description"
 };

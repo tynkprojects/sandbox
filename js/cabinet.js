@@ -3,11 +3,18 @@
 const COLORS = ["#0F6E64", "#2563EB", "#7C3AED", "#DB2777", "#C2462B", "#D97706", "#15803D", "#334155"];
 const BK_STATUS = [["new", "Новая"], ["confirmed", "Подтверждена"], ["done", "Выполнена"], ["declined", "Отклонена"]];
 
-ROUTES.cabinet = async (view, [tab]) => {
+/* #/manage/ID[/вкладка] — суперадмин заполняет кабинет за бизнес (заголовок X-As-Business, см. api()) */
+ROUTES.manage = async (view, [id, tab]) => {
+  if (!S.meta.me || S.meta.me.role !== "owner") return go("#/admin", true);
+  return ROUTES.cabinet(view, [tab], id);
+};
+
+ROUTES.cabinet = async (view, [tab], asId) => {
   const me = S.meta.me;
   if (!me) return go("#/login", true);
-  if (me.role === "owner") return go("#/admin", true);
+  if (me.role === "owner" && !asId) return go("#/admin", true);
   const d = await api("/api/cabinet"), b = d.business;
+  const base = asId ? `manage/${asId}` : "cabinet";
   tab = tab || "card";
   const fresh = d.bookings.filter(x => x.status === "new").length;
   const status = b.status === "pending" ? `<p class="note">${esc(T("Карточка на проверке у команды Песочницы. Пока заполните её — после одобрения она появится в каталоге."))}</p>`
@@ -15,10 +22,11 @@ ROUTES.cabinet = async (view, [tab]) => {
     : b.paused ? `<p class="note">${esc(T("Карточка на паузе и скрыта из каталога. Включить её можно во вкладке «Карточка»."))}</p>`
     : !b.short ? `<p class="note">${esc(T("Добро пожаловать! Заполните карточку — она появится в каталоге, как только вы напишете «Коротко — чем вы полезны». Потом добавьте акции во вкладке «Акции»."))}</p>` : "";
   const plan = S.meta.plans.find(p => p.key === b.plan);
-  view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(me.email)}${plan ? ` · <span class="pill acc">${esc(T("Тариф «{p}»", {p: T(plan.name)}))}</span>` : ""}</p></div>
+  view.innerHTML = `${backBar(asId ? "#/admin/businesses" : "#/")}${asId ? `<p class="note manage-note">${esc(T("Вы в кабинете «{b}» как команда Песочницы. Все изменения запишутся в его историю от вашего имени.", {b: b.name}))}
+      <a href="#/admin/businesses">${esc(T("← В Админку"))}</a></p>` : ""}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(asId ? b.email || "—" : me.email)}${plan ? ` · <span class="pill acc">${esc(T("Тариф «{p}»", {p: T(plan.name)}))}</span>` : ""}</p></div>
       <a class="btn ghost" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a></section>
     ${status ? `<div style="margin-bottom:16px">${status}</div>` : ""}
-    ${tabs("cabinet", [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["invite", T("Приглашения")], ["account", T("Аккаунт")]], tab)}
+    ${tabs(base, [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["invite", T("Приглашения")], ...(asId ? [] : [["account", T("Аккаунт")]])], tab)}
     <div id="tab"></div>`;
   const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, stats: cabStats, invite: cabInvite, account: cabAccount}[tab] || cabCard;
   fn($("#tab"), d);

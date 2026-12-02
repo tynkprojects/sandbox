@@ -69,7 +69,8 @@ function plural(n, ru, en) {
 }
 
 async function api(path, body, method) {
-  const opt = {method: method || (body === undefined ? "GET" : "POST"), credentials: "include", headers: {"X-Sandbox": "1", "X-Lang": LANG}};  // X-Lang — сервер отдаёт тексты бизнеса на языке страницы, если есть перевод
+  const opt = {method: method || (body === undefined ? "GET" : "POST"), credentials: "include", headers: {"X-Sandbox": "1", "X-Lang": LANG}};
+  const mg = location.hash.match(/^#\/manage\/(\d+)/); if (mg) opt.headers["X-As-Business"] = mg[1];  // команда в кабинете бизнеса  // X-Lang — сервер отдаёт тексты бизнеса на языке страницы, если есть перевод
   if (body instanceof Blob) { opt.body = body; opt.headers["Content-Type"] = body.type || "application/octet-stream"; }
   else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
   let r;

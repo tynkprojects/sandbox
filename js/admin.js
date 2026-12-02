@@ -47,7 +47,7 @@ async function admBusinesses(el) {
     const items = d.items.filter(b => filter === "all" || b.status === filter);
     $("#bl").innerHTML = items.map(b => `<div class="item stack" data-id="${b.id}">
       <div><div class="bhead">${logoHtml(b)}<div class="adm-biz">
-        <div><b>${esc(b.name)}</b> ${bizPill(b.status)}${b.paused ? ` <span class="pill">${esc(T("на паузе"))}</span>` : ""}${b.featured ? ` <span class="pill warn">★</span>` : ""}
+        <div><b>${esc(b.name)}</b> ${b.status === "active" && !b.short ? `<span class="pill warn">${esc(T("Черновик: нет описания"))}</span>` : bizPill(b.status)}${b.paused ? ` <span class="pill">${esc(T("на паузе"))}</span>` : ""}${b.featured ? ` <span class="pill warn">★</span>` : ""}
           <span class="muted small">· ${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</span></div>
         <div class="muted small">${esc(b.person)} · ${esc(b.login)} · ${esc(T("с {d}", {d: fmtDate(b.created)}))}${b.last_login ? " · " + esc(T("вход {d}", {d: fmtDate(b.last_login)})) : ""}</div>
         <div class="small"><label class="plan-sel">${esc(T("Тариф"))} <select class="sel sm" data-plan>${S.meta.plans.map(p => `<option value="${p.key}" ${p.key === b.plan ? "selected" : ""}>${esc(planLabel(p))}</option>`).join("")}</select></label>
@@ -60,6 +60,7 @@ async function admBusinesses(el) {
         <button class="btn ghost sm" data-feat>${esc(T(b.featured ? "Убрать ★" : "★ Рекомендовать"))}</button>
         <button class="btn ghost sm" data-reset>${esc(T("Ссылка на пароль"))}</button>
         <a class="btn ghost sm" href="#/admin/businesses/${b.id}/history">${esc(T("История"))}</a>
+        <a class="btn ghost sm" href="#/manage/${b.id}">${esc(T("Управлять"))}</a>
       </div></div>`).join("") || `<div class="empty"><h3>${esc(T("Здесь пока никого"))}</h3><p>${esc(T("Кабинеты фаундеров создаются во вкладке «Запросы»."))}</p></div>`;
     $$("#bl .item[data-id]").forEach(row => {
       const b = d.items.find(x => x.id === +row.dataset.id);

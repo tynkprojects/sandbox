@@ -74,6 +74,9 @@ async function admBusinesses(el) {
         const box = [...row.querySelectorAll(".copy")].pop(); $("button", box).onclick = () => copy(r.link, $("input", box));
       };
     });
+    bulk($("#bl"), [{label: T("★ Рекомендовать"), run: id => put(`/api/admin/businesses/${id}`, {featured: true})}, {label: T("Убрать ★"), run: id => put(`/api/admin/businesses/${id}`, {featured: false})},
+      {label: T("Разблокировать"), run: id => put(`/api/admin/businesses/${id}`, {status: "active"})},
+      {label: T("Заблокировать"), danger: true, confirm: n => T("Заблокировать выбранные бизнесы ({n})? Карточки исчезнут из каталога, вход в кабинеты закроется.", {n}), run: id => put(`/api/admin/businesses/${id}`, {status: "blocked"})}]);
   };
   el.innerHTML = `<div class="row" style="margin-bottom:12px"><div class="seg" id="bf">${[["all", "Все"], ["pending", "На проверке"], ["active", "В каталоге"], ["blocked", "Заблокированы"]]
     .map(([k, n]) => `<button data-f="${k}" class="${k === filter ? "on" : ""}">${esc(T(n))} <span class="cnt">${d.items.filter(b => k === "all" || b.status === k).length}</span></button>`).join("")}</div></div><div class="list" id="bl"></div>`;
@@ -86,11 +89,13 @@ async function admOffers(el) {
   const st = o => o.hidden ? `<span class="pill bad">${esc(T("скрыта"))}</span>` : o.expired ? `<span class="pill">${esc(T("закончилась"))}</span>`
     : o.active ? `<span class="pill ok">${esc(T("видна"))}</span>` : `<span class="pill">${esc(T("выключена"))}</span>`;
   el.innerHTML = `<p class="muted" style="margin:0 0 12px">${esc(T("Все акции участников. Неподходящую можно скрыть — бизнес увидит пометку «Скрыта командой»."))}</p>
-    <div class="list">${d.items.map(o => `<div class="item" data-id="${o.id}"><div><b>${esc(o.title)}</b> ${o.price ? `<span class="pill warn">${esc(o.price)}</span>` : ""} ${st(o)}
+    <div class="list">${d.items.map(o => `<div class="item" data-id="${o.id}">${o.image ? `<img class="row-thumb" src="${esc(fileUrl(o.image))}" alt="">` : ""}<div><b>${esc(o.title || T("Акция-картинка"))}</b> ${o.price ? `<span class="pill warn">${esc(o.price)}</span>` : ""} ${st(o)}
       <p class="small"><a href="#/b/${encodeURIComponent(o.slug)}">${esc(o.biz)}</a>${o.until ? " · " + esc(T("до {d}", {d: fmtDay(o.until)})) : ""}</p>${o.text ? `<p>${esc(o.text)}</p>` : ""}</div>
       <button class="btn ${o.hidden ? "ghost" : "danger"} sm" data-h="${o.hidden ? 0 : 1}">${esc(T(o.hidden ? "Показать снова" : "Скрыть"))}</button></div>`).join("")
       || `<div class="empty"><h3>${esc(T("Акций пока нет"))}</h3></div>`}</div>`;
   $$(".item[data-id]", el).forEach(row => $("[data-h]", row).onclick = async e => { await put(`/api/admin/offers/${row.dataset.id}`, {hidden: e.target.dataset.h === "1"}); render(); });
+  bulk($(".list", el), [{label: T("Скрыть"), danger: true, confirm: n => T("Скрыть выбранные акции ({n})? Бизнесы увидят пометку «Скрыта командой».", {n}), run: id => put(`/api/admin/offers/${id}`, {hidden: true})},
+    {label: T("Показать снова"), run: id => put(`/api/admin/offers/${id}`, {hidden: false})}]);
 }
 
 async function admBookings(el) {
@@ -113,6 +118,8 @@ async function admReviews(el) {
       <button class="btn ${v.hidden ? "ghost" : "danger"} sm" data-h="${v.hidden ? 0 : 1}">${esc(T(v.hidden ? "Показать снова" : "Скрыть"))}</button></div>`).join("")
       || `<div class="empty"><h3>${esc(T("Отзывов пока нет"))}</h3></div>`}</div>`;
   $$(".item[data-id]", el).forEach(row => $("[data-h]", row).onclick = async e => { await put(`/api/admin/reviews/${row.dataset.id}`, {hidden: e.target.dataset.h === "1"}); render(); });
+  bulk($(".list", el), [{label: T("Скрыть"), danger: true, confirm: n => T("Скрыть выбранные отзывы ({n})? Они пропадут со страниц и из рейтинга.", {n}), run: id => put(`/api/admin/reviews/${id}`, {hidden: true})},
+    {label: T("Показать снова"), run: id => put(`/api/admin/reviews/${id}`, {hidden: false})}]);
 }
 
 async function admReferrals(el) {
@@ -136,6 +143,7 @@ async function admSupport(el) {
       <button class="btn ${s.done ? "ghost" : ""} sm" data-d="${s.done ? 0 : 1}">${esc(T(s.done ? "Вернуть в работу" : "Готово"))}</button></div>`).join("")
     || `<div class="empty"><h3>${esc(T("Обращений нет"))}</h3><p>${esc(T("Сообщения из кнопки «Поддержка» появятся здесь."))}</p></div>`}</div>`;
   $$(".item[data-id]", el).forEach(row => $("[data-d]", row).onclick = async e => { await put(`/api/admin/support/${row.dataset.id}`, {done: e.target.dataset.d === "1"}); render(); });
+  bulk($(".list", el), [{label: T("Готово"), run: id => put(`/api/admin/support/${id}`, {done: true})}, {label: T("Вернуть в работу"), run: id => put(`/api/admin/support/${id}`, {done: false})}]);
 }
 
 async function admSettings(el) {
@@ -163,13 +171,15 @@ async function admApplications(el) {
   const d = await api("/api/admin/applications");
   el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="muted" style="margin:0">${esc(T("Запросы с кнопки «Разместить бизнес». Откройте запрос, выберите тариф и создайте кабинет — фаундеру уйдёт письмо со ссылкой."))}</p>
       <a class="btn" href="#/admin/applications/new">+ ${esc(T("Фаундер с нуля"))}</a></div>
-    <div class="list">${d.items.map(a => `<div class="item" style="${a.status === "rejected" ? "opacity:.6" : ""}"><div>
+    <div class="list">${d.items.map(a => `<div class="item" data-id="${a.id}" style="${a.status === "rejected" ? "opacity:.6" : ""}"><div>
         <b>${esc(a.business)}</b> <span class="pill ${APP_ST[a.status][0]}">${esc(T(APP_ST[a.status][1]))}</span>
         <p class="muted small">${esc(a.name)} · ${esc(a.email)}${a.phone ? " · " + esc(a.phone) : ""} · ${esc(fmtDate(a.created))}</p>
         <p class="small">${[a.category && catName(a.category), a.city && `${flag(a.country)} ${a.city}`, a.ref_code && T("по приглашению")].filter(Boolean).map(esc).join(" · ")}</p>
         ${a.website ? `<p class="small"><a href="${esc(a.website)}" target="_blank" rel="noopener nofollow">${esc(a.website)} ↗</a></p>` : ""}${a.about ? `<p class="small">${esc(a.about)}</p>` : ""}</div>
       ${a.status === "approved" && a.slug ? `<a class="btn ghost sm" href="#/b/${encodeURIComponent(a.slug)}">${esc(T("Страница"))}</a>` : `<a class="btn sm" href="#/admin/applications/${a.id}">${esc(T("Открыть"))}</a>`}</div>`).join("")
       || `<div class="empty"><h3>${esc(T("Запросов пока нет"))}</h3><p>${esc(T("Когда кто-то нажмёт «Разместить бизнес» и отправит форму, запрос появится здесь, а вам придёт письмо."))}</p></div>`}</div>`;
+  bulk($(".list", el), [{label: T("Отклонить"), danger: true, confirm: n => T("Отклонить выбранные запросы ({n})? Письма заявителям не отправляются. Запросы с созданным кабинетом не изменятся.", {n}),
+    run: id => put(`/api/admin/applications/${id}`, {status: "rejected"})}, {label: T("Вернуть в новые"), run: id => put(`/api/admin/applications/${id}`, {status: "new"})}]);
 }
 
 /* запрос → кабинет фаундера: данные из запроса (можно поправить), тариф, язык писем. «new» — кабинет с нуля */
@@ -197,8 +207,8 @@ async function admFounder(view, id) {
       <label class="field"><span>${esc(T("Город"))}</span><input class="inp" name="city" value="${esc(a.city)}" maxlength="60"></label>
     </div>
     <div class="field"><span>${esc(T("Тариф"))}</span><div class="plans">${S.meta.plans.map((p, i) => `<label class="plan"><input type="radio" name="plan" value="${p.key}" ${i === 0 ? "checked" : ""}>
-      <b>${esc(T(p.name))}</b><span class="price">${esc(T("{n} €/мес", {n: p.price.toLocaleString(LANG)}))}</span></label>`).join("")}</div>
-      <small>${esc(T("Оплата пока не подключена: тариф фиксируется в кабинете. Первых партнёров размещаем на тарифе «Партнёр»."))}</small></div>
+      <b>${esc(T(p.name))}</b><span class="price">${esc(T("{n} €/мес", {n: p.price.toLocaleString(LANG)}))}</span><span class="lim">${esc(T("До {n} {w} одновременно", {n: p.offers, w: plural(p.offers, ["акции", "акций", "акций"], ["offer", "offers"])}))}</span>${p.key === "max" ? `<span class="lim">+ ${esc(T("реклама в строке под шапкой"))} <span class="pill">${esc(T("скоро"))}</span></span>` : ""}</label>`).join("")}</div>
+      <small>${esc(T("Оплата пока не подключена: тариф фиксируется в кабинете. Первых партнёров размещаем на тарифе «Партнёр». Тариф ограничивает, сколько акций видно одновременно; выключенные не считаются."))}</small></div>
     <p class="msg" id="fm"></p>
     ${done ? `<div class="note ok-note"><b>${esc(T("Кабинет создан"))}</b><p class="small" style="margin:6px 0 0">${esc(T("{d}: письмо со ссылкой на пароль отправлено на {e}.", {d: fmtDate(a.decided), e: a.email}))}</p>
       <div class="row" style="margin-top:10px"><a class="btn sm" href="#/b/${encodeURIComponent(a.slug || "")}">${esc(T("Открыть страницу"))}</a><button type="button" class="btn ghost sm" id="fresend">${esc(T("Отправить ссылку ещё раз"))}</button><a class="btn ghost sm" href="#/admin/businesses">${esc(T("К списку бизнесов"))}</a></div><div id="fres2"></div></div>` : ""}

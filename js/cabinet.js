@@ -96,7 +96,13 @@ function offerForm(o = {}) {
   const hint = t => `<small>${esc(T(t))}</small>`;
   return `<form class="form panel" data-id="${o.id || ""}"><button type="button" class="x-close" data-cancel aria-label="${esc(T("Закрыть"))}" title="${esc(T("Закрыть"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <h3>${esc(T(o.id ? "Изменить акцию" : "Новая акция"))}</h3>
-    <div class="grid2"><label class="field"><span>${esc(T("Заголовок"))}</span><input class="inp" name="title" value="${esc(o.title)}" maxlength="80" required placeholder="${esc(T("Например: Первое занятие бесплатно"))}">
+    <div class="field"><span>${esc(T("Готовая картинка"))} <small>${esc(T("(необязательно)"))}</small></span>
+      <div class="row img-pick"><span class="img-thumb" id="ofimg">${o.image ? `<img src="${esc(fileUrl(o.image))}" alt="">` : ""}</span>
+        <label class="btn ghost sm">${esc(T(o.image ? "Заменить картинку" : "Загрузить картинку"))}<input type="file" id="ofile" accept="image/png,image/jpeg" hidden></label>
+        <button type="button" class="btn ghost sm" id="ofimg-del" ${o.image ? "" : "hidden"}>${esc(T("Убрать"))}</button></div>
+      <input type="hidden" name="image" value="${esc(o.image ? o.image.split("/").pop() : "")}">
+      ${hint("JPG или PNG, ровно 1280 × 720 пикселей (16:9), до 2 МБ. Показывается целиком вверху карточки. Если на картинке уже есть вся информация об акции — заголовок можно не заполнять.")}</div>
+    <div class="grid2"><label class="field"><span>${esc(T("Заголовок"))}</span><input class="inp" name="title" value="${esc(o.title)}" maxlength="80" ${o.image ? "" : "required"} placeholder="${esc(T("Например: Первое занятие бесплатно"))}">
         ${hint("Первая строка карточки, крупно и жирным. Что получает клиент — без цифр скидки, они в соседнем поле.")}</label>
       <label class="field"><span>${esc(T("Цена или скидка"))}</span><input class="inp" name="price" value="${esc(o.price)}" maxlength="40" placeholder="${esc(T("−20%, 15 €, 2 по цене 1"))}">
         ${hint("Яркая плашка справа от заголовка. Коротко, в 1–3 слова: −20%, 15 €, 1+1.")}</label></div>
@@ -115,10 +121,11 @@ function cabOffers(el, d) {
   const rowHtml = o => `<div class="item offer-row${o.active && !o.hidden && !o.expired ? "" : " off"}" data-id="${o.id}">
       <label class="switch" title="${esc(T(o.active ? "Выключить акцию" : "Включить акцию"))}"><input type="checkbox" role="switch" data-act ${o.active ? "checked" : ""} ${o.hidden ? "disabled" : ""}
         aria-label="${esc(T("Показывать акцию"))}"><span class="track"><span class="knob"></span></span><span class="sw-l">${esc(T(o.active ? "Вкл." : "Выкл."))}</span></label>
-      <div><b>${esc(o.title)}</b> ${o.price ? `<span class="pill warn">${esc(o.price)}</span>` : ""} ${state(o)}
+      ${o.image ? `<img class="row-thumb" src="${esc(fileUrl(o.image))}" alt="">` : ""}<div><b>${esc(o.title || T("Акция-картинка"))}</b> ${o.price ? `<span class="pill warn">${esc(o.price)}</span>` : ""} ${state(o)}
         ${o.text ? `<p>${esc(o.text)}</p>` : ""}${o.until ? `<p class="muted small">${esc(T("До {d}", {d: fmtDay(o.until)}))}</p>` : ""}</div>
       <div class="row"><button class="btn ghost sm" data-edit>${esc(T("Изменить"))}</button><button class="btn danger sm" data-del>${esc(T("Удалить"))}</button></div></div>`;
-  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="muted" style="margin:0">${esc(T("Акции видны на вашей странице и в общей ленте «Акции». Переключатель слева включает и выключает акцию."))}</p>
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="muted" style="margin:0">${esc(T("Акции видны на вашей странице и в общей ленте «Акции». Переключатель слева включает и выключает акцию."))}
+        <br><span class="pill acc">${esc(T("Видно сейчас: {n} из {m} по тарифу", {n: d.offers.filter(x => x.active && !x.hidden && !x.expired).length, m: d.offer_limit}))}</span></p>
       <button class="btn" id="add">+ ${esc(T("Добавить акцию"))}</button></div><div id="of"></div>
     <div class="list">${d.offers.map(rowHtml).join("")
       || `<div class="empty"><h3>${esc(T("Акций пока нет"))}</h3><p>${esc(T("Добавьте первое предложение — оно появится на вашей странице и в ленте."))}</p></div>`}</div>`;
@@ -132,7 +139,9 @@ function cabOffers(el, d) {
     const others = d.offers.filter(x => (!o || x.id !== o.id) && x.active && !x.hidden && !x.expired).length;
     const prev = () => {
       const fd = new FormData(f), on = fd.has("active"), expired = fd.get("until") && fd.get("until") < new Date().toISOString().slice(0, 10);
-      const offer = {title: fd.get("title") || T("Заголовок акции"), price: fd.get("price"), text: fd.get("text"), until: fd.get("until"),
+      const img = fd.get("image");
+      const offer = {title: fd.get("title") || (img ? "" : T("Заголовок акции")), price: fd.get("price"), text: fd.get("text"), until: fd.get("until"),
+        image: img ? (o && o.image && o.image.endsWith(img) ? o.image : "/files/" + img) : "",
         slug: b.slug, logo: b.logo, color: b.color, biz: b.name, city: b.city, places: b.places, online: b.online};
       const hint = {feed: "Так акция выглядит в ленте «Акции» — там все акции всех бизнесов.", catalog: "В каталоге — карточка вашего бизнеса; акции видны как счётчик, сами — по нажатию.",
         page: "Так акция выглядит в блоке «Акции» на вашей странице."}[pv];
@@ -142,13 +151,32 @@ function cabOffers(el, d) {
         + (on ? expired ? `<p class="muted small" style="margin:8px 0 0">${esc(T("Срок закончился — покупатели её не увидят"))}</p>` : "" : `<p class="muted small" style="margin:8px 0 0">${esc(T("Выключена — покупатели её не увидят"))}</p>`);
       $$("#ofp a").forEach(x => x.onclick = e => e.preventDefault());
     };
+    // картинка акции: проверка формата и размера ещё до отправки (сервер проверит повторно)
+    $("#ofile").onchange = async e => {
+      const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+      const msg = $(".msg", f);
+      if (!/^image\/(png|jpeg)$/.test(file.type)) return say(msg, T("Картинка акции: только JPG или PNG"));
+      if (file.size > 2 * 1024 * 1024) return say(msg, T("Картинка больше 2 МБ — уменьшите её"));
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = async () => {
+        if (im.naturalWidth !== 1280 || im.naturalHeight !== 720) { URL.revokeObjectURL(url); return say(msg, T("Нужен размер ровно 1280 × 720 пикселей, а у этой картинки {w} × {h}", {w: im.naturalWidth, h: im.naturalHeight})); }
+        try {
+          const r = await api("/api/cabinet/offer-image", file);
+          f.image.value = r.name; f.title.required = false; say(msg, "");
+          $("#ofimg").innerHTML = `<img src="${esc(url)}" alt="">`; $("#ofimg-del").hidden = false; prev();
+        } catch (x) { say(msg, x.message); }
+      };
+      im.onerror = () => say(msg, T("Не получилось открыть картинку"));
+      im.src = url;
+    };
+    $("#ofimg-del").onclick = () => { f.image.value = ""; f.title.required = true; $("#ofimg").innerHTML = ""; $("#ofimg-del").hidden = true; prev(); };
     $$("#pv button").forEach(x => x.onclick = () => { pv = x.dataset.v; $$("#pv button").forEach(y => y.classList.toggle("on", y === x)); prev(); });
     f.addEventListener("input", prev); f.addEventListener("change", prev); prev();
     f.scrollIntoView({behavior: "smooth", block: "center"}); f.title.focus({preventScroll: true});
     $$("[data-cancel]", f).forEach(x => x.onclick = () => { $("#of").innerHTML = ""; });
     f.onsubmit = async e => {
       e.preventDefault();
-      const fd = new FormData(f), body = {title: fd.get("title"), price: fd.get("price"), text: fd.get("text"), until: fd.get("until"), active: fd.has("active")};
+      const fd = new FormData(f), body = {title: fd.get("title"), price: fd.get("price"), text: fd.get("text"), until: fd.get("until"), active: fd.has("active"), image: fd.get("image")};
       try { o && o.id ? await put(`/api/cabinet/offers/${o.id}`, body) : await api("/api/cabinet/offers", body); toast(T("Сохранено")); render(); }
       catch (x) { say($(".msg", f), x.message); }
     };
@@ -162,12 +190,16 @@ function cabOffers(el, d) {
       try {
         await put(`/api/cabinet/offers/${o.id}/active`, {active: on}); o.active = on;
         toast(T(on ? (o.expired ? "Включена, но срок закончился — измените дату" : "Акция включена") : "Акция выключена"));
-        row.outerHTML = rowHtml(o); wire($(`.item[data-id="${o.id}"]`, el));  // перерисовать только эту строку
+        const was = !!$(".bsel input", row)?.checked;
+        row.outerHTML = rowHtml(o); const nr = $(`.item[data-id="${o.id}"]`, el); wire(nr);  // перерисовать только эту строку
+        nr.insertAdjacentHTML("afterbegin", `<label class="bsel"><input type="checkbox" aria-label="${esc(T("Выбрать"))}" ${was ? "checked" : ""}></label>`);
       } catch (x) { e.target.checked = !on; toast(x.message); }
     };
   };
   $("#add").onclick = () => open();
   $$(".item[data-id]", el).forEach(wire);
+  bulk($(".list", el), [{label: T("Включить"), run: id => put(`/api/cabinet/offers/${id}/active`, {active: true})}, {label: T("Выключить"), run: id => put(`/api/cabinet/offers/${id}/active`, {active: false})},
+    {label: T("Удалить"), danger: true, confirm: n => T("Удалить выбранные акции ({n})? Это нельзя отменить.", {n}), run: id => del(`/api/cabinet/offers/${id}`)}]);
 }
 
 function cabBookings(el, d) {
@@ -182,6 +214,7 @@ function cabBookings(el, d) {
     try { await put(`/api/cabinet/bookings/${row.dataset.id}`, {status: btn.dataset.s}); $$("[data-s]", row).forEach(x => x.classList.toggle("on", x === btn)); }
     catch (x) { toast(x.message); }
   }));
+  bulk($(".list", el), BK_STATUS.filter(([s]) => s !== "new").map(([s, n]) => ({label: T(n), run: id => put(`/api/cabinet/bookings/${id}`, {status: s})})));
 }
 
 function cabReviews(el, d) {

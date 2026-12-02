@@ -13,8 +13,11 @@ function bizCard(b) {
 }
 
 function offerCard(o, withBiz = true) {
-  return `<article class="offer"${o.color ? ` style="--c:${esc(o.color)}"` : ""}>
-    <h3><span>${esc(o.title)}</span>${o.price ? `<span class="price">${esc(o.price)}</span>` : ""}</h3>
+  // готовая картинка (1280×720) — целиком сверху; текст под ней, если заполнен
+  const src = o.imageSrc || fileUrl(o.image);
+  return `<article class="offer${src ? " has-img" : ""}"${o.color ? ` style="--c:${esc(o.color)}"` : ""}>
+    ${src ? `<img class="offer-img" src="${esc(src)}" alt="${esc(o.title || T("Акция {b}", {b: o.biz || ""}))}" loading="lazy" width="1280" height="720">` : ""}
+    ${o.title || o.price ? `<h3><span>${esc(o.title)}</span>${o.price ? `<span class="price">${esc(o.price)}</span>` : ""}</h3>` : ""}
     ${o.text ? `<p>${esc(o.text)}</p>` : ""}
     ${o.until ? `<span class="muted small">${esc(T("До {d}", {d: fmtDay(o.until)}))}</span>` : ""}
     ${withBiz ? `<a class="by" href="#/b/${encodeURIComponent(o.slug)}">${logoHtml({logo: o.logo, color: o.color, name: o.biz})}<span><b>${esc(o.biz)}</b>${placeLabel(o) ? " · " + esc(placeLabel(o)) : ""}</span><span class="more">${esc(T("О бизнесе"))} →</span></a>` : ""}

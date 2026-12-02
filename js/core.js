@@ -79,6 +79,42 @@ async function api(path, body, method) {
   if (!r.ok) { const e = new Error(d.error ? TE(d.error) : T("Ошибка {n}", {n: r.status})); e.status = r.status; throw e; }
   return d;
 }
+/* мультивыбор в списках: галочка у каждой строки (.item[data-id]), «Выбрать все» и действия к выбранным.
+   actions: [{label, danger, confirm: n => текст подтверждения, run: id => Promise}]. Строки ищутся при каждом действии — список можно перерисовывать */
+function bulk(list, actions) {
+  if (!list) return;
+  const rows = () => $$(".item[data-id]", list);
+  if (!rows().length) return;
+  const prev = list.previousElementSibling; if (prev && prev.classList.contains("bulkbar")) prev.remove();
+  const box = `<label class="bsel" title="${esc(T("Выбрать"))}"><input type="checkbox" aria-label="${esc(T("Выбрать"))}"></label>`;
+  rows().forEach(r => { if (!$(".bsel", r)) r.insertAdjacentHTML("afterbegin", box); });
+  const bar = document.createElement("div"); bar.className = "bulkbar";
+  bar.innerHTML = `<label class="ck"><input type="checkbox" class="ball"> <span>${esc(T("Выбрать все"))}</span></label><span class="muted small bn"></span>
+    <div class="row">${actions.map((a, i) => `<button type="button" class="btn ${a.danger ? "danger" : "ghost"} sm" data-i="${i}" disabled>${esc(a.label)}</button>`).join("")}</div>`;
+  list.before(bar);
+  const picked = () => rows().filter(r => { const c = $(".bsel input", r); return c && c.checked; });
+  const upd = () => {
+    const n = picked().length, all = rows().length;
+    $(".bn", bar).textContent = n ? T("Выбрано: {n}", {n}) : "";
+    $$("[data-i]", bar).forEach(b => b.disabled = !n);
+    $(".ball", bar).checked = n > 0 && n === all; $(".ball", bar).indeterminate = n > 0 && n < all;
+    rows().forEach(r => r.classList.toggle("picked", !!$(".bsel input", r)?.checked));
+  };
+  list.addEventListener("change", e => { if (e.target.closest(".bsel")) upd(); });
+  $(".ball", bar).onchange = e => { rows().forEach(r => { const c = $(".bsel input", r); if (c) c.checked = e.target.checked; }); upd(); };
+  $$("[data-i]", bar).forEach(b => b.onclick = async () => {
+    const a = actions[+b.dataset.i], ids = picked().map(r => r.dataset.id);
+    if (!ids.length || (a.confirm && !confirm(a.confirm(ids.length)))) return;
+    await busy(b, async () => {
+      let ok = 0, err = null;
+      for (const id of ids) { try { await a.run(id); ok++; } catch (x) { err = err || x.message; } }  // по очереди: лимиты тарифа проверяются честно
+      toast(err ? T("Готово: {ok} из {n}. Не получилось: {e}", {ok, n: ids.length, e: err}) : T("Готово: {n}", {n: ok}));
+      render();
+    });
+  });
+  upd();
+}
+
 /* аналитика: счётчик события на странице бизнеса (без личных данных); keepalive — успевает уйти при переходе по ссылке */
 function track(slug, kind) {
   try { fetch(API + "/api/track", {method: "POST", credentials: "include", keepalive: true,

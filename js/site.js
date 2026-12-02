@@ -144,6 +144,13 @@ async function edSave() {
   catch (x) { toast(x.message); ED.dirty = true; }
   ED.saving = false; edStatus();
 }
+// показать в предпросмотре то, что сейчас редактируют (блок или позицию)
+function edFocus() {
+  const blk = ED.open === "hero" ? "hero" : ED.open != null && ED.page.blocks[ED.open] ? ED.page.blocks[ED.open].id : null;
+  if (!blk) return;
+  const item = ED.item && ED.open !== "hero" && +ED.item.split(".")[0] === ED.open ? +ED.item.split(".")[1] : null;
+  try { ED.frame.contentWindow.postMessage({type: "focus", block: blk, item}, ED.origin); } catch { /* предпросмотр ещё грузится */ }
+}
 function edReload() { try { ED.frame && ED.frame.contentWindow.postMessage({type: "reload"}, ED.origin); } catch { /* предпросмотр ещё грузится */ } }
 
 // фото: уменьшаем на телефоне/компьютере до 1600 px по большей стороне (JPEG), затем загружаем
@@ -170,7 +177,8 @@ async function cabSite(el, d) {
     el.innerHTML = `<section class="panel" style="max-width:720px"><h2>${esc(T("Мой сайт"))}</h2><p class="lead small">${esc(T("Свой сайт-приложение на адресе НАЗВАНИЕ.selecta.my подключает команда Песочницы. Напишите нам в «Поддержку» – включим и поможем наполнить."))}</p></section>`;
     return;
   }
-  ED.page = r.page || defaultPage(b); ED.hasDraft = r.has_draft || !r.page; ED.open = null; ED.item = null; ED.dirty = false;
+  ED.page = r.page || defaultPage(b); ED.hasDraft = r.has_draft || !r.page;
+  (ED.page.blocks || []).forEach(x => { if (!x.id) x.id = uid(x.type); }); ED.open = null; ED.item = null; ED.dirty = false;
   const pv = await api("/api/cabinet/landing/preview");
   ED.url = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? `http://127.0.0.1:8099/?preview=${encodeURIComponent(pv.token)}` : pv.url;
   ED.origin = new URL(ED.url).origin;
@@ -211,8 +219,8 @@ async function cabSite(el, d) {
     if (x.dataset.additem) { const bi = +x.dataset.additem; ED.page.blocks[bi].items.push({name: {}, price: "", text: {}}); ED.item = `${bi}.${ED.page.blocks[bi].items.length - 1}`; return edChanged(true); }
     if (x.dataset.addblk) { ED.page.blocks.push(NEW_BLOCK[x.dataset.addblk]()); ED.open = ED.page.blocks.length - 1; ED.item = null; edChanged(true);
       return setTimeout(() => $$(".ed-blk.open")[0]?.scrollIntoView({behavior: "smooth", block: "center"}), 50); }
-    if (x.dataset.itm && !e.target.closest(".ed-mini")) { ED.item = ED.item === x.dataset.itm ? null : x.dataset.itm; return edList(); }
-    if (x.dataset.open != null && !e.target.closest(".ed-mini, .sw")) { const k = x.dataset.open === "hero" ? "hero" : +x.dataset.open; ED.open = ED.open === k ? null : k; ED.item = null; edList(); }
+    if (x.dataset.itm && !e.target.closest(".ed-mini")) { ED.item = ED.item === x.dataset.itm ? null : x.dataset.itm; edList(); return edFocus(); }
+    if (x.dataset.open != null && !e.target.closest(".ed-mini, .sw")) { const k = x.dataset.open === "hero" ? "hero" : +x.dataset.open; ED.open = ED.open === k ? null : k; ED.item = null; edList(); edFocus(); }
   });
   // перетаскивание блоков (компьютер); на телефоне – стрелки ↑↓
   let dragFrom = null;

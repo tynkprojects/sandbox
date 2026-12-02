@@ -40,14 +40,47 @@ function admOverview(el, ov) {
         || `<li class="muted">${esc(T("Пока событий нет"))}</li>`}</ul></section>`;
 }
 
+/* Бизнесы: поиск, фильтры (статус, тариф, оплата, категория, место, ★) и сортировка. Счётчик у каждого варианта — сколько будет,
+   если выбрать его при остальных фильтрах. Выбор фильтров переживает перерисовку и смену языка */
+const BIZ_STATE = {live: ["ok", "В каталоге"], draft: ["warn", "Черновик: нет описания"], paused: ["", "На паузе"], suspended: ["bad", "Приостановлен: не оплачен"],
+  pending: ["warn", "На проверке"], blocked: ["bad", "Заблокирован"]};
+const BIZ_PAY = {paid: ["ok", "Оплачено"], failed: ["warn", "Списание не прошло"], overdue: ["bad", "Просрочено"], due: ["warn", "Ждёт оплаты"], unpaid: ["", "Не оплачен, без срока"], free: ["", "Без оплаты"]};
+const statePill = b => `<span class="pill ${BIZ_STATE[b.state][0]}">${esc(T(BIZ_STATE[b.state][1]))}</span>`;
+const payPill = b => b.pay === "free" || b.pay === "overdue" ? "" : ` <span class="pill ${BIZ_PAY[b.pay][0]}">${esc(b.pay === "due" && b.pay_due
+  ? T("Оплатить до {d}", {d: fmtDay(new Date(b.pay_due * 1000).toISOString().slice(0, 10))}) : T(BIZ_PAY[b.pay][1]))}</span>`;
+const BF0 = {q: "", state: "all", plan: "all", pay: "all", cat: "", place: "", star: false, sort: "new"};
+let BF = {...BF0};
+const BIZ_SORT = [["new", "Сначала новые"], ["old", "Сначала старые"], ["name", "По названию"], ["login", "По последнему входу"], ["offers", "По числу акций"], ["bookings", "По числу заявок"], ["due", "По сроку оплаты"]];
 async function admBusinesses(el) {
   const d = await api("/api/admin/businesses");
-  let filter = "all";
+  const places = b => [...b.locations.map(l => l.country), ...(b.online ? ["online"] : [])];
+  const text = b => [b.name, b.person, b.login, b.short, catName(b.category), ...b.locations.map(l => l.city)].join(" ").toLowerCase();
+  const pass = (b, skip) => (skip === "state" || BF.state === "all" || b.state === BF.state) && (skip === "plan" || BF.plan === "all" || b.plan === BF.plan)
+    && (skip === "pay" || BF.pay === "all" || b.pay === BF.pay) && (skip === "cat" || !BF.cat || b.category === BF.cat)
+    && (skip === "place" || !BF.place || places(b).includes(BF.place)) && (skip === "star" || !BF.star || b.featured)
+    && (!BF.q || text(b).includes(BF.q.toLowerCase()));
+  const cnt = (key, v) => d.items.filter(b => pass(b, key) && (v === "all" || v === "" || (key === "state" ? b.state : key === "plan" ? b.plan : b.pay) === v)).length;
+  const seg = (key, opts) => opts.map(([v, n]) => `<button data-k="${key}" data-v="${esc(v)}" class="${BF[key] === v ? "on" : ""}">${esc(n)} <span class="cnt">${cnt(key, v)}</span></button>`).join("");
+  const sorters = {new: (a, b) => b.created - a.created, old: (a, b) => a.created - b.created, name: (a, b) => a.name.localeCompare(b.name),
+    login: (a, b) => (b.last_login || 0) - (a.last_login || 0), offers: (a, b) => b.offers - a.offers, bookings: (a, b) => b.bookings - a.bookings,
+    due: (a, b) => (a.pay_due || 9e12) - (b.pay_due || 9e12)};
+  const opt = (v, l, on) => `<option value="${esc(v)}" ${on ? "selected" : ""}>${esc(l)}</option>`;
   const draw = () => {
-    const items = d.items.filter(b => filter === "all" || b.status === filter);
+    const items = d.items.filter(b => pass(b)).sort(sorters[BF.sort]);
+    $("#bf-state").innerHTML = seg("state", [["all", T("Все")], ...Object.entries(BIZ_STATE).map(([k, v]) => [k, T(v[1].split(":")[0])])]);
+    $("#bf-plan").innerHTML = seg("plan", [["all", T("Все")], ...S.meta.plans.map(p => [p.key, T(p.name)])]);
+    $("#bf-pay").innerHTML = seg("pay", [["all", T("Все")], ...Object.entries(BIZ_PAY).map(([k, v]) => [k, T(v[1])])]);
+    $("#bf-cat").innerHTML = opt("", T("Все категории")) + S.meta.categories.filter(c => d.items.some(b => b.category === c))
+      .map(c => opt(c, `${catName(c)} (${d.items.filter(b => pass(b, "cat") && b.category === c).length})`, c === BF.cat)).join("");
+    const pl = [...new Set(d.items.flatMap(places))];
+    $("#bf-place").innerHTML = opt("", T("Все страны")) + pl.map(c => opt(c, `${c === "online" ? "🌐 " + T("Онлайн") : flag(c) + " " + countryName(c)} (${d.items.filter(b => pass(b, "place") && places(b).includes(c)).length})`, c === BF.place)).join("");
+    $("#bf-star").classList.toggle("on", BF.star); $("#bf-star .cnt").textContent = d.items.filter(b => pass(b, "star") && b.featured).length;
+    $("#bf-shown").textContent = T("Показано {n} из {m}", {n: items.length, m: d.items.length});
+    $("#bf-reset").hidden = JSON.stringify(BF) === JSON.stringify({...BF0, sort: BF.sort});
+    $$("#bfil [data-k]").forEach(x => x.onclick = () => { BF[x.dataset.k] = x.dataset.v; draw(); });
     $("#bl").innerHTML = items.map(b => `<div class="item stack" data-id="${b.id}">
       <div><div class="bhead">${logoHtml(b)}<div class="adm-biz">
-        <div><b>${esc(b.name)}</b> ${b.status === "active" && !b.short ? `<span class="pill warn">${esc(T("Черновик: нет описания"))}</span>` : bizPill(b.status)}${b.paused ? ` <span class="pill">${esc(T("на паузе"))}</span>` : ""}${b.featured ? ` <span class="pill warn">★</span>` : ""}${b.suspended ? ` <span class="pill bad">${esc(T("Приостановлен: не оплачен"))}</span>` : b.pay_due ? ` <span class="pill warn">${esc(T("Оплатить до {d}", {d: fmtDay(new Date(b.pay_due * 1000).toISOString().slice(0, 10))}))}</span>` : ""}${b.pay_status ? ` <span class="pill ${(PAY_ST[b.pay_status] || [""])[0]}">${esc(T((PAY_ST[b.pay_status] || ["", b.pay_status])[1]))}</span>` : ""}
+        <div><b>${esc(b.name)}</b> ${statePill(b)}${payPill(b)}${b.featured ? ` <span class="pill warn">★</span>` : ""}
           <span class="muted small">· ${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</span></div>
         <div class="muted small">${esc(b.person)} · ${esc(b.login)} · ${esc(T("с {d}", {d: fmtDate(b.created)}))}${b.last_login ? " · " + esc(T("вход {d}", {d: fmtDate(b.last_login)})) : ""}</div>
         <div class="small"><label class="plan-sel">${esc(T("Тариф"))} <select class="sel sm" data-plan>${S.meta.plans.map(p => `<option value="${p.key}" ${p.key === b.plan ? "selected" : ""}>${esc(planLabel(p))}</option>`).join("")}</select></label>
@@ -61,7 +94,8 @@ async function admBusinesses(el) {
         <button class="btn ghost sm" data-reset>${esc(T("Ссылка на пароль"))}</button>
         <a class="btn ghost sm" href="#/admin/businesses/${b.id}/history">${esc(T("История"))}</a>
         <a class="btn ghost sm" href="#/manage/${b.id}">${esc(T("Управлять"))}</a>
-      </div></div>`).join("") || `<div class="empty"><h3>${esc(T("Здесь пока никого"))}</h3><p>${esc(T("Кабинеты фаундеров создаются во вкладке «Запросы»."))}</p></div>`;
+      </div></div>`).join("") || (d.items.length ? `<div class="empty"><h3>${esc(T("Ничего не нашли"))}</h3><p>${esc(T("Измените фильтры или нажмите «Сбросить»."))}</p></div>`
+      : `<div class="empty"><h3>${esc(T("Здесь пока никого"))}</h3><p>${esc(T("Кабинеты фаундеров создаются во вкладке «Запросы»."))}</p></div>`);
     $$("#bl .item[data-id]").forEach(row => {
       const b = d.items.find(x => x.id === +row.dataset.id);
       $$("[data-st]", row).forEach(btn => btn.onclick = async () => {
@@ -81,9 +115,23 @@ async function admBusinesses(el) {
       {label: T("Разблокировать"), run: id => put(`/api/admin/businesses/${id}`, {status: "active"})},
       {label: T("Заблокировать"), danger: true, confirm: n => T("Заблокировать выбранные бизнесы ({n})? Карточки исчезнут из каталога, вход в кабинеты закроется.", {n}), run: id => put(`/api/admin/businesses/${id}`, {status: "blocked"})}]);
   };
-  el.innerHTML = `<div class="row" style="margin-bottom:12px"><div class="seg" id="bf">${[["all", "Все"], ["pending", "На проверке"], ["active", "В каталоге"], ["blocked", "Заблокированы"]]
-    .map(([k, n]) => `<button data-f="${k}" class="${k === filter ? "on" : ""}">${esc(T(n))} <span class="cnt">${d.items.filter(b => k === "all" || b.status === k).length}</span></button>`).join("")}</div></div><div class="list" id="bl"></div>`;
-  $$("#bf button").forEach(b => b.onclick = () => { filter = b.dataset.f; $$("#bf button").forEach(x => x.classList.toggle("on", x === b)); draw(); });
+  el.innerHTML = `<div class="bfil" id="bfil">
+      <div class="row"><input class="inp" id="bf-q" type="search" placeholder="${esc(T("Поиск: название, имя, почта, город"))}" value="${esc(BF.q)}" aria-label="${esc(T("Поиск"))}">
+        <select class="sel sm" id="bf-cat" aria-label="${esc(T("Категория"))}"></select><select class="sel sm" id="bf-place" aria-label="${esc(T("Страна"))}"></select>
+        <button class="btn ghost sm" id="bf-star">★ ${esc(T("Рекомендованные"))} <span class="cnt"></span></button>
+        <select class="sel sm" id="bf-sort" aria-label="${esc(T("Сортировка"))}">${BIZ_SORT.map(([k, n]) => opt(k, T(n), k === BF.sort)).join("")}</select></div>
+      <div class="row"><span class="flab">${esc(T("Статус"))}</span><div class="seg multi" id="bf-state"></div></div>
+      <div class="row"><span class="flab">${esc(T("Тариф"))}</span><div class="seg multi" id="bf-plan"></div></div>
+      <div class="row"><span class="flab">${esc(T("Оплата"))}</span><div class="seg multi" id="bf-pay"></div></div>
+      <div class="row"><span class="muted small" id="bf-shown"></span><button class="btn ghost sm" id="bf-reset" hidden>${esc(T("Сбросить фильтры"))}</button></div>
+    </div><div class="list" id="bl"></div>`;
+  let timer;
+  $("#bf-q").oninput = e => { BF.q = e.target.value.trim(); clearTimeout(timer); timer = setTimeout(draw, 150); };
+  $("#bf-cat").onchange = e => { BF.cat = e.target.value; draw(); };
+  $("#bf-place").onchange = e => { BF.place = e.target.value; draw(); };
+  $("#bf-sort").onchange = e => { BF.sort = e.target.value; draw(); };
+  $("#bf-star").onclick = () => { BF.star = !BF.star; draw(); };
+  $("#bf-reset").onclick = () => { BF = {...BF0, sort: BF.sort}; $("#bf-q").value = ""; draw(); };
   draw();
 }
 

@@ -250,7 +250,7 @@ async function admFounder(view, id) {
 /* тариф: лимиты и описание строками (пометка «— скоро» — для того, чего ещё нет) */
 function planFacts(p) {
   const lines = [T("До {n} {w} одновременно", {n: p.offers, w: plural(p.offers, ["акции", "акций", "акций"], ["offer", "offers"])}),
-    p.places ? T("Адресов: до {n}", {n: p.places}) : T("Адресов: без ограничений"), ...p.features];
+    p.places ? T("Адресов: до {n}", {n: p.places}) : T("Адресов: без ограничений"), T("Аккаунтов: до {n}", {n: p.accounts}), ...p.features];
   return lines.map(x => `<span class="lim">${esc(x)}</span>`).join("");
 }
 
@@ -264,6 +264,7 @@ async function admPlans(el) {
       <label class="field"><span>${esc(T("Цена, €/мес"))}</span><input class="inp" name="price" type="number" min="0" max="100000" value="${p.price ?? 0}"></label>
       <label class="field"><span>${esc(T("Видимых акций"))}</span><input class="inp" name="offers" type="number" min="0" max="50" value="${p.offers ?? 1}"></label>
       <label class="field"><span>${esc(T("Адресов"))}</span><input class="inp" name="places" type="number" min="0" max="20" value="${p.places ?? 1}"><small>${esc(T("0 — без ограничений"))}</small></label>
+      <label class="field"><span>${esc(T("Аккаунтов в кабинете"))}</span><input class="inp" name="accounts" type="number" min="1" max="50" value="${p.accounts ?? 1}"><small>${esc(T("вместе с основным"))}</small></label>
       <label class="field"><span>${esc(T("Место в каталоге"))}</span><input class="inp" name="rank" type="number" min="0" max="100" value="${p.rank ?? 0}"><small>${esc(T("больше — выше"))}</small></label>
       <label class="field"><span>${esc(T("Порядок в списке"))}</span><input class="inp" name="pos" type="number" min="0" max="1000" value="${p.pos ?? d.items.length}"></label>
     </div>
@@ -290,7 +291,7 @@ async function admPlans(el) {
 
 /* История бизнеса: все события (карточка, акции, заявки, отзывы, аккаунт, действия команды), фильтр по типу, порциями по 100 */
 const HIST_KINDS = [["", "Все"], ["card", "Карточка"], ["offer", "Акции"], ["booking", "Заявки"], ["review", "Отзывы"], ["account", "Аккаунт"], ["team", "Команда"]];
-const WHO_ROLE = {owner: "команда", business: "фаундер", customer: "покупатель"};
+const WHO_ROLE = {owner: "команда", business: "фаундер", partner: "партнёр бизнеса", customer: "покупатель"};
 async function admHistory(view, bid, kind = "") {
   const d = await api(`/api/admin/businesses/${bid}/history?kind=${kind}`), b = d.business;
   const total = Object.values(d.counts).reduce((a, n) => a + n, 0);

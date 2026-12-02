@@ -26,9 +26,9 @@ ROUTES.cabinet = async (view, [tab], asId) => {
       <a href="#/admin/businesses">${esc(T("← В Админку"))}</a></p>` : ""}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(asId ? b.email || "—" : me.email)}${plan ? ` · <span class="pill acc">${esc(T("Тариф «{p}»", {p: T(plan.name)}))}</span>` : ""}</p></div>
       <a class="btn ghost" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a></section>
     ${status ? `<div style="margin-bottom:16px">${status}</div>` : ""}
-    ${tabs(base, [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["invite", T("Приглашения")], ...(asId ? [] : [["account", T("Аккаунт")]])], tab)}
+    ${tabs(base, [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["team", T("Команда")], ["invite", T("Приглашения")], ...(asId ? [] : [["account", T("Аккаунт")]])], tab)}
     <div id="tab"></div>`;
-  const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, stats: cabStats, invite: cabInvite, account: cabAccount}[tab] || cabCard;
+  const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, stats: cabStats, team: cabTeam, invite: cabInvite, account: cabAccount}[tab] || cabCard;
   fn($("#tab"), d);
 };
 
@@ -304,4 +304,38 @@ async function cabStats(el, d, days = 30) {
     <section class="panel" style="margin-top:12px"><h3>${esc(T("Что нажимали"))}</h3>
       <div class="hbars">${STAT_KINDS.map(([key, label]) => `<div class="hb"><span>${esc(T(label))}</span><span class="bar-wrap"><i style="width:${clicks ? Math.round(t[key] / Math.max(...STAT_KINDS.map(([x]) => t[x])) * 100) : 0}%"></i></span><b>${t[key]}</b></div>`).join("")}</div></section>`;
   $$("#per button").forEach(x => x.onclick = () => cabStats(el, d, +x.dataset.d));
+}
+
+/* Команда: партнёры по бизнесу со своим входом. Управляют кабинетом наравне; добавляет и удаляет только основной владелец.
+   Все их действия — в истории бизнеса с их именем */
+async function cabTeam(el) {
+  const t = await api("/api/cabinet/team");
+  el.innerHTML = `<section class="panel" style="max-width:760px"><h2>${esc(T("Команда кабинета"))}</h2>
+      <p class="lead small">${esc(T("Добавьте партнёров по бизнесу — у каждого свой вход (почта, пароль и код из письма). Они ведут карточку, акции и заявки; добавлять и удалять людей может только основной владелец."))}</p>
+      <p><span class="pill acc">${esc(T("Аккаунтов: {n} из {m} по тарифу", {n: t.items.length, m: t.limit}))}</span></p>
+      <div class="list" style="margin-top:10px">${t.items.map(m => `<div class="item" data-id="${m.id}"><div><b>${esc(m.name)}</b> ${m.main ? `<span class="pill">${esc(T("основной"))}</span>` : `<span class="pill">${esc(T("партнёр"))}</span>`}
+          <p class="muted small">${esc(m.email)} · ${esc(m.last_login ? T("вход {d}", {d: fmtDate(m.last_login)}) : m.has_pw ? T("ещё не входил(а)") : T("ждём, когда задаст пароль"))}</p></div>
+          ${t.can_edit && !m.main ? `<button class="btn danger sm" data-rm>${esc(T("Удалить"))}</button>` : ""}</div>`).join("")}</div>
+      ${t.can_edit ? (t.items.length < t.limit ? `<form class="form" id="tf" style="margin-top:14px"><h3>${esc(T("Добавить партнёра"))}</h3>
+          <div class="grid2"><label class="field"><span>${esc(T("Имя"))}</span><input class="inp" name="name" required maxlength="60"></label>
+            <label class="field"><span>${esc(T("Почта"))}</span><input class="inp" name="email" type="email" required><small>${esc(T("Придёт письмо со ссылкой — партнёр сам задаст пароль"))}</small></label></div>
+          <p class="msg" id="tm"></p><div class="row"><button class="btn">${esc(T("Добавить и отправить письмо"))}</button></div></form>`
+        : `<p class="note small" style="margin-top:12px">${esc(T("По тарифу больше аккаунтов добавить нельзя. Удалите кого-то или обсудите тариф с командой Песочницы."))}</p>`) : ""}
+      <div id="tres"></div></section>`;
+  if ($("#tf")) $("#tf").onsubmit = async e => {
+    e.preventDefault();
+    await busy($("#tf button"), async () => {
+      try {
+        const r = await api("/api/cabinet/team", Object.fromEntries(new FormData(e.target)));
+        toast(T("Партнёр добавлен, письмо отправлено")); await cabTeam(el);
+        $("#tres").innerHTML = `<div class="ok-note"><p class="small" style="margin:0 0 6px">${esc(T("Если письмо не дойдёт — перешлите ссылку сами (действует 7 дней):"))}</p><div class="copy"><input class="inp" value="${esc(r.link)}" readonly><button type="button" class="btn sm">${esc(T("Скопировать"))}</button></div></div>`;
+        $("#tres .copy button").onclick = () => copy(r.link, $("#tres .copy input"));
+      } catch (x) { say($("#tm"), x.message); }
+    });
+  };
+  $$("[data-rm]", el).forEach(x => x.onclick = async () => {
+    const m = t.items.find(i => i.id === +x.closest(".item").dataset.id);
+    if (!confirm(T("Удалить {n} из команды? Вход в кабинет для него закроется; его действия останутся в истории.", {n: m.name}))) return;
+    try { await del(`/api/cabinet/team/${m.id}`); toast(T("Удалено")); cabTeam(el); } catch (e) { toast(e.message); }
+  });
 }

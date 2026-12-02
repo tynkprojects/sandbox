@@ -500,6 +500,7 @@ window.EN = {
 "Аналитика": "Analytics",
 "{n} дней": "{n} days",
 "Всё время": "Lifetime",
+"{b}: статистика обнулена командой (роботы и проверки)": "{b}: statistics reset by the team (bots and test visits)",
 "Тексты на языке": "Texts in",
 "Язык": "Language",
 "Партнёры": "Partners",

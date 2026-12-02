@@ -47,7 +47,7 @@ async function admBusinesses(el) {
     const items = d.items.filter(b => filter === "all" || b.status === filter);
     $("#bl").innerHTML = items.map(b => `<div class="item stack" data-id="${b.id}">
       <div><div class="bhead">${logoHtml(b)}<div class="adm-biz">
-        <div><b>${esc(b.name)}</b> ${b.status === "active" && !b.short ? `<span class="pill warn">${esc(T("Черновик: нет описания"))}</span>` : bizPill(b.status)}${b.paused ? ` <span class="pill">${esc(T("на паузе"))}</span>` : ""}${b.featured ? ` <span class="pill warn">★</span>` : ""}
+        <div><b>${esc(b.name)}</b> ${b.status === "active" && !b.short ? `<span class="pill warn">${esc(T("Черновик: нет описания"))}</span>` : bizPill(b.status)}${b.paused ? ` <span class="pill">${esc(T("на паузе"))}</span>` : ""}${b.featured ? ` <span class="pill warn">★</span>` : ""}${b.pay_status ? ` <span class="pill ${(PAY_ST[b.pay_status] || [""])[0]}">${esc(T((PAY_ST[b.pay_status] || ["", b.pay_status])[1]))}</span>` : ""}
           <span class="muted small">· ${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</span></div>
         <div class="muted small">${esc(b.person)} · ${esc(b.login)} · ${esc(T("с {d}", {d: fmtDate(b.created)}))}${b.last_login ? " · " + esc(T("вход {d}", {d: fmtDate(b.last_login)})) : ""}</div>
         <div class="small"><label class="plan-sel">${esc(T("Тариф"))} <select class="sel sm" data-plan>${S.meta.plans.map(p => `<option value="${p.key}" ${p.key === b.plan ? "selected" : ""}>${esc(planLabel(p))}</option>`).join("")}</select></label>

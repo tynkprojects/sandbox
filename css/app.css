@@ -497,3 +497,4 @@ body{overflow-x:clip}
 .period-own .inp{width:auto;padding:5px 8px;font-size:.85rem}
 @media (max-width:520px){.period{width:100%}.period .seg{display:flex;width:100%}.period .seg button{flex:1;padding:6px 2px;font-size:.74rem}}
 .field.bad .plan{border-color:var(--bad)}
+.warn-note{padding:10px 12px;border-radius:10px;background:var(--sand-soft);border:1px solid color-mix(in srgb,var(--sand) 55%,transparent)}

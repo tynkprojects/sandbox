@@ -26,9 +26,9 @@ ROUTES.cabinet = async (view, [tab], asId) => {
       <a href="#/admin/businesses">${esc(T("← В Админку"))}</a></p>` : ""}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(asId ? b.email || "—" : me.email)}${plan ? ` · <span class="pill acc">${esc(T("Тариф «{p}»", {p: T(plan.name)}))}</span>` : ""}</p></div>
       <a class="btn ghost" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a></section>
     ${status ? `<div style="margin-bottom:16px">${status}</div>` : ""}
-    ${tabs(base, [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["team", T("Команда")], ["invite", T("Приглашения")], ...(asId ? [] : [["account", T("Аккаунт")]])], tab)}
+    ${tabs(base, [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["team", T("Команда")], ["billing", T("Оплата")], ["invite", T("Приглашения")], ...(asId ? [] : [["account", T("Аккаунт")]])], tab)}
     <div id="tab"></div>`;
-  const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, stats: cabStats, team: cabTeam, invite: cabInvite, account: cabAccount}[tab] || cabCard;
+  const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, stats: cabStats, team: cabTeam, billing: cabBilling, invite: cabInvite, account: cabAccount}[tab] || cabCard;
   fn($("#tab"), d);
 };
 
@@ -280,6 +280,36 @@ function cabAccount(el) {
     catch (x) { say($("#pm"), x.message); }
   };
   $("#out").onclick = async () => { await api("/api/auth/logout", {}); go("#/"); };
+}
+
+/* Оплата тарифа: подписка Stripe. Статус приходит от Stripe на сервер (не со слов браузера), поэтому после оплаты ждём подтверждения */
+const PAY_ST = {active: ["ok", "Оплачено"], trialing: ["ok", "Оплачено"], past_due: ["warn", "Списание не прошло"], canceled: ["", "Подписка завершена"],
+  unpaid: ["bad", "Не оплачено"], incomplete: ["warn", "Оплата не завершена"], incomplete_expired: ["", "Оплата не завершена"]};
+async function cabBilling(el, d, tries = 0) {
+  const s = await api("/api/cabinet/billing");
+  const back = location.hash.replace(/\/paid$/, ""), justPaid = /\/paid$/.test(location.hash);
+  const live = ["active", "trialing", "past_due"].includes(s.status);
+  const st = PAY_ST[s.status] || ["", "Не оплачено"];
+  const money = n => T("{n} €/мес", {n: n.toLocaleString(LANG)});
+  el.innerHTML = `<section class="panel" style="max-width:760px"><h2>${esc(T("Оплата тарифа"))}</h2>
+    ${s.enabled && s.test ? `<p class="note warn-note small"><b>${esc(T("Тестовый режим — деньги не списываются."))}</b> ${esc(T("Для проверки используйте карту 4242 4242 4242 4242, любой будущий срок и любой CVC."))}</p>` : ""}
+    <div class="item" style="margin-top:12px"><div><b>${esc(T("Тариф «{p}»", {p: T(s.plan_name)}))}</b> <span class="muted">· ${esc(s.price ? money(s.price) : T("без оплаты"))}</span>
+      ${s.price ? `<p class="small" style="margin:6px 0 0"><span class="pill ${st[0]}">${esc(T(st[1]))}</span>
+        ${live && s.paid_until ? ` <span class="muted">${esc(T(s.status === "past_due" ? "Stripe повторит списание; обновите карту в «Управлять оплатой»" : "Следующее списание {d} — автоматически", {d: fmtDay(new Date(s.paid_until * 1000).toISOString().slice(0, 10))}))}</span>` : ""}</p>` : ""}</div></div>
+    ${live && s.paid_plan && s.paid_plan !== s.plan ? `<p class="note small" style="margin-top:10px">${esc(T("Команда назначила другой тариф, а подписка оформлена на прежний. Напишите нам — поможем перейти без двойной оплаты."))}</p>` : ""}
+    ${justPaid && !live ? `<p class="note small" style="margin-top:10px" id="bwait">${esc(T(tries < 10 ? "Оплата прошла — ждём подтверждение от Stripe, обычно несколько секунд…" : "Подтверждение от Stripe ещё не пришло. Обновите страницу через минуту; если статус не сменится — напишите в поддержку."))}</p>` : ""}
+    ${!s.enabled ? `<p class="muted small" style="margin-top:10px">${esc(T("Оплата картой скоро появится. Пока тариф подключает команда Песочницы."))}</p>` : `
+    <div class="row" style="margin-top:14px">
+      ${s.price && !live ? `<button class="btn" id="bpay">${esc(T("Оплатить — {m}", {m: money(s.price)}))}</button>` : ""}
+      ${s.has_customer ? `<button class="btn ghost" id="bportal">${esc(T("Управлять оплатой"))}</button>` : ""}</div>
+    <p class="muted small" style="margin:10px 0 0">${esc(T("Оплата и данные карты — на защищённой странице Stripe; мы карту не видим. В «Управлять оплатой» — смена карты, счета и отмена подписки (действует до конца оплаченного месяца). Сменить тариф — напишите команде."))}</p>`}
+    <p class="msg" id="bm"></p></section>`;
+  const go2 = (path, btn) => busy(btn, async () => {
+    try { location.href = (await api(path, {back})).url; } catch (x) { say($("#bm"), x.message); }
+  });
+  if ($("#bpay")) $("#bpay").onclick = e => go2("/api/cabinet/billing/checkout", e.target);
+  if ($("#bportal")) $("#bportal").onclick = e => go2("/api/cabinet/billing/portal", e.target);
+  if (justPaid && !live && tries < 10) setTimeout(() => { if (document.body.contains(el) && location.hash.endsWith("/paid")) cabBilling(el, d, tries + 1); }, 2000);
 }
 
 /* аналитика бизнеса: период, строка цифр, график просмотров по дням, нажатия по видам */

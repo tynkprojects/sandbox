@@ -142,6 +142,12 @@ const fmtDate = ts => new Date(ts * 1000).toLocaleString(LOCALE(), {day: "numeri
 const fmtDay = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString(LOCALE(), {day: "numeric", month: "long"}) : "";
 /* Период аналитики (общий для кабинета и Админки): 7/30/90 дней, «Всё время» (days=0) или свой диапазон дат.
    p = {days} или {from, to}; r — ответ сервера с фактическими from/to */
+/* тариф: лимиты и описание строками (пометка «— скоро» — для того, чего ещё нет) */
+function planFacts(p) {
+  const lines = [T("До {n} {w} одновременно", {n: p.offers, w: plural(p.offers, ["акции", "акций", "акций"], ["offer", "offers"])}),
+    p.places ? T("Адресов: до {n}", {n: p.places}) : T("Адресов: без ограничений"), T("Аккаунтов: до {n}", {n: p.accounts}), ...p.features.map(f => T(f))];
+  return lines.map(x => `<span class="lim">${esc(x)}</span>`).join("");
+}
 let PERIOD = {days: 30};  // последний выбранный период — переживает смену языка и перерисовку
 const periodQ = p => p.from ? `from=${p.from}&to=${p.to}` : `days=${p.days}`;
 const periodBar = (p, r) => {

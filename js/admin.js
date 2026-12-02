@@ -178,7 +178,7 @@ async function admApplications(el, ov, st = "new") {
       <a class="btn" href="#/admin/applications/new">+ ${esc(T("Фаундер с нуля"))}</a></div>
     <div class="seg" id="af" style="margin-bottom:10px">${[["new", "Новые"], ["rejected", "Отклонённые"], ["approved", "С кабинетом"]].map(([k, n]) => `<button data-s="${k}" class="${k === st ? "on" : ""}">${esc(T(n))} <span class="cnt">${cnt(k)}</span></button>`).join("")}</div>
     <div class="list">${d.items.map(a => `<div class="item" data-id="${a.id}" style="${a.status === "rejected" ? "opacity:.6" : ""}"><div>
-        <b>${esc(a.business)}</b> <span class="pill ${APP_ST[a.status][0]}">${esc(T(APP_ST[a.status][1]))}</span>
+        <b>${esc(a.business)}</b> <span class="pill ${APP_ST[a.status][0]}">${esc(T(APP_ST[a.status][1]))}</span>${(p => p ? ` <span class="pill acc">${esc(T("тариф «{p}»", {p: T(p.name)}))}</span>` : "")(S.meta.plans.find(p => p.key === a.plan))}
         <p class="muted small">${esc(a.name)} · ${esc(a.email)}${a.phone ? " · " + esc(a.phone) : ""} · ${esc(fmtDate(a.created))}</p>
         <p class="small">${[a.category && catName(a.category), a.city && `${flag(a.country)} ${a.city}`, a.ref_code && T("по приглашению")].filter(Boolean).map(esc).join(" · ")}</p>
         ${a.website ? `<p class="small"><a href="${esc(a.website)}" target="_blank" rel="noopener nofollow">${esc(a.website)} ↗</a></p>` : ""}${a.about ? `<p class="small">${esc(a.about)}</p>` : ""}</div>
@@ -197,6 +197,7 @@ async function admFounder(view, id) {
     if (!a) { view.innerHTML = `${backBar("#/admin/applications")}<div class="empty"><h3>${esc(T("Запрос не найден"))}</h3></div>`; return; }
   }
   const done = a.status === "approved";
+  const reqPlan = S.meta.plans.find(p => p.key === a.plan);  // тариф, который бизнес выбрал в заявке
   const opt = (v, l, on) => `<option value="${esc(v)}" ${on ? "selected" : ""}>${esc(l)}</option>`;
   view.innerHTML = `${backBar("#/admin/applications")}<form class="panel form" id="ff" style="max-width:720px">${closeX("#/admin/applications")}
     <h1>${esc(T(id === "new" ? "Новый фаундер" : "Запрос на размещение"))}</h1>
@@ -213,8 +214,10 @@ async function admFounder(view, id) {
       <label class="field"><span>${esc(T("Страна"))}</span><select class="sel" name="country">${opt("", T("Страна"))}${countriesSorted(S.meta.countries).map(c => opt(c, `${flag(c)} ${countryName(c)}`, c === a.country)).join("")}</select></label>
       <label class="field"><span>${esc(T("Город"))}</span><input class="inp" name="city" value="${esc(a.city)}" maxlength="60"></label>
     </div>
-    <div class="field"><span>${esc(T("Тариф"))}</span><div class="plans">${S.meta.plans.map((p, i) => `<label class="plan"><input type="radio" name="plan" value="${p.key}" ${i === 0 ? "checked" : ""}>
+    <div class="field"><span>${esc(T("Тариф"))}${reqPlan ? ` · <span class="pill acc">${esc(T("бизнес выбрал «{p}»", {p: T(reqPlan.name)}))}</span>` : ""}</span>
+      <div class="plans">${S.meta.plans.map((p, i) => `<label class="plan"><input type="radio" name="plan" value="${p.key}" ${(reqPlan ? p.key === reqPlan.key : i === 0) ? "checked" : ""}>
       <b>${esc(T(p.name))}</b><span class="price">${esc(T("{n} €/мес", {n: p.price.toLocaleString(LANG)}))}</span>${planFacts(p)}</label>`).join("")}</div>
+      ${reqPlan ? `<p class="small muted" id="pdiff" style="margin:4px 0 0"></p>` : ""}
       <small>${esc(T("Оплата пока не подключена: тариф фиксируется в кабинете. Первых партнёров размещаем на тарифе «Партнёр». Тариф ограничивает, сколько акций видно одновременно; выключенные не считаются."))}</small></div>
     <p class="msg" id="fm"></p>
     ${done ? `<div class="note ok-note"><b>${esc(T("Кабинет создан"))}</b><p class="small" style="margin:6px 0 0">${esc(T("{d}: письмо со ссылкой на пароль отправлено на {e}.", {d: fmtDate(a.decided), e: a.email}))}</p>
@@ -224,6 +227,8 @@ async function admFounder(view, id) {
          ${a.status === "rejected" ? `<button type="button" class="btn ghost sm" id="fback">${esc(T("Вернуть в новые"))}</button>` : ""}`}</div>
     <div id="fres"></div></form>`;
   if (done) $$("#ff input, #ff select").forEach(x => x.disabled = true);
+  const diff = () => { const v = $("#ff").plan.value; if ($("#pdiff")) $("#pdiff").textContent = v !== reqPlan.key ? T("Другой тариф, чем в заявке, — в историю бизнеса запишется, что он назначен по договорённости.") : ""; };
+  if (reqPlan && !done) { $$("#ff [name=plan]").forEach(x => x.onchange = diff); }
   if ($("#fresend")) $("#fresend").onclick = async e => {
     const r = await api(`/api/admin/businesses/${a.business_id}/reset`, {}); e.target.disabled = true;
     $("#fres2").innerHTML = `<p class="small" style="margin:8px 0 4px">${esc(T("Новое письмо отправлено на {e}. Ссылка на 3 дня; если письмо не дошло — перешлите её сами:", {e: r.email}))}</p>
@@ -251,12 +256,6 @@ async function admFounder(view, id) {
   };
 }
 
-/* тариф: лимиты и описание строками (пометка «— скоро» — для того, чего ещё нет) */
-function planFacts(p) {
-  const lines = [T("До {n} {w} одновременно", {n: p.offers, w: plural(p.offers, ["акции", "акций", "акций"], ["offer", "offers"])}),
-    p.places ? T("Адресов: до {n}", {n: p.places}) : T("Адресов: без ограничений"), T("Аккаунтов: до {n}", {n: p.accounts}), ...p.features];
-  return lines.map(x => `<span class="lim">${esc(x)}</span>`).join("");
-}
 
 /* Тарифы: изменить, создать, убрать в архив. Ключ задаётся один раз; цена пока только для учёта (оплаты нет) */
 async function admPlans(el) {

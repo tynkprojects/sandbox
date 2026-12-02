@@ -230,13 +230,22 @@ ROUTES.join = async (view, [code]) => {
       </div>
       <label class="field"><span>${esc(T("Сайт"))} <small>${esc(T("(необязательно)"))}</small></span><input class="inp" name="website" type="url" placeholder="https://" autocomplete="url"></label>
       <label class="field"><span>${esc(T("Пара слов о бизнесе"))} <small>${esc(T("(необязательно)"))}</small></span><textarea class="ta" name="about" maxlength="1000" style="min-height:80px" placeholder="${esc(T("Чем занимаетесь, какие акции хотите разместить"))}"></textarea></label>
+      <div class="field" id="jplan"><span>${esc(T("Желаемый тариф"))}</span>
+        <div class="plans">${S.meta.plans.map((p, i) => `<label class="plan"><input type="radio" name="plan" value="${esc(p.key)}">
+          <b>${p.star ? "★ " : ""}${esc(T(p.name))}</b><span class="price">${esc(T("{n} €/мес", {n: p.price.toLocaleString(LANG)}))}</span>${planFacts(p)}</label>`).join("")}</div>
+        <small>${esc(T("Платить сейчас не нужно: команда Песочницы свяжется с вами, ответит на вопросы и подтвердит тариф."))}</small></div>
       <label class="ck"><input type="checkbox" required> <span>${esc(T("Принимаю"))} <a href="privacy.html" target="_blank">${esc(T("условия обработки данных"))}</a></span></label>
       <p class="msg" id="jm"></p><button class="btn">${esc(T("Отправить заявку"))}</button>
       <p class="small muted" style="margin:0">${esc(T("Уже есть кабинет?"))} <a href="#/login">${esc(T("Войти"))}</a></p>
     </form></section>`;
+  $$("#jf [name=plan]").forEach(x => x.onchange = () => { $("#jplan").classList.remove("bad"); say($("#jm"), ""); });
   $("#jf").onsubmit = async e => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.target));
+    if (!body.plan) {  // карточки тарифов — свои, без всплывающей подсказки браузера: показываем и прокручиваем сами
+      $("#jplan").classList.add("bad"); $("#jplan").scrollIntoView({block: "center", behavior: "smooth"});
+      return say($("#jm"), T("Выберите тариф — его можно будет поменять, когда команда свяжется с вами"));
+    }
     body.ref = code || "";
     if (/^(онлайн|online)$/i.test(body.city.trim())) { body.city = ""; body.about = `[${T("Онлайн")}] ${body.about}`.trim(); }
     await busy($("#jf button"), async () => {

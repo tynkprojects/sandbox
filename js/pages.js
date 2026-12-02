@@ -61,12 +61,17 @@ ROUTES.catalog = async view => {
 ROUTES.offers = async view => {
   view.onclick = e => { const a = e.target.closest(".by[data-offer]"); if (a && a.dataset.offer) track(a.dataset.slug, "offer_open", {offer: +a.dataset.offer}); };
   view.innerHTML = `<section class="hero"><div><h1>${esc(T("Акции и предложения"))}</h1><p class="lead">${esc(T("Свежие скидки и спецпредложения бизнесов сообщества. Условия — у самого бизнеса."))}</p></div></section>
+    <div class="filters"><input class="inp" id="oq" type="search" placeholder="${esc(T("Поиск: акция, бизнес"))}" value="${esc(CAT.oq || "")}" aria-label="${esc(T("Поиск"))}"></div>
     ${catChips()}<div id="list"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
+  let timer;
   const load = async () => {
-    const d = await api("/api/offers?" + new URLSearchParams({cat: CAT.cat}));
+    const d = await api("/api/offers?" + new URLSearchParams({cat: CAT.cat, q: CAT.oq || ""}));
+    if (!$("#list")) return;
     $("#list").innerHTML = d.items.length ? `<div class="offers">${d.items.map(o => offerCard(o)).join("")}</div>`
+      : CAT.oq || CAT.cat ? `<div class="empty"><h3>${esc(T("Ничего не нашли"))}</h3><p>${esc(T("Попробуйте другой запрос или категорию."))}</p></div>`
       : `<div class="empty"><h3>${esc(T("Пока нет активных акций"))}</h3><p>${esc(T("Загляните позже — бизнесы добавляют предложения в своих кабинетах."))}</p></div>`;
   };
+  $("#oq").oninput = e => { CAT.oq = e.target.value.trim(); clearTimeout(timer); timer = setTimeout(load, 250); };
   $$("#cats .chip").forEach(b => b.onclick = () => { CAT.cat = b.dataset.c; $$("#cats .chip").forEach(x => x.classList.toggle("on", x === b)); load(); });
   await load();
 };
@@ -93,7 +98,7 @@ ROUTES.b = async (view, [slug]) => {
     b.phone && `<div class="field"><span>${esc(T("Телефон"))}</span><span class="tel">${esc(b.phone)}</span></div>`,
     b.email && `<div class="field"><span>${esc(T("Почта"))}</span><a class="tel" href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>`,
     b.website && `<div class="field"><span>${esc(T("Сайт"))}</span><a class="tel" href="${esc(b.website)}" target="_blank" rel="noopener nofollow">${esc(b.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ↗</a></div>`].filter(Boolean).join("");
-  const preview = {empty: "Карточка появится в каталоге, когда вы заполните «Коротко — чем вы полезны» в кабинете. Сейчас её видите только вы", pending: "Карточка на проверке — её видите только вы", blocked: "Карточка заблокирована — её видите только вы", paused: "Карточка на паузе — её видите только вы"}[b.preview];
+  const preview = {empty: "Карточка появится в каталоге, когда вы заполните «Коротко — чем вы полезны» в кабинете. Сейчас её видите только вы", pending: "Карточка на проверке — её видите только вы", blocked: "Карточка заблокирована — её видите только вы", paused: "Карточка на паузе — её видите только вы", suspended: "Кабинет приостановлен: тариф не оплачен. Карточку сейчас видите только вы"}[b.preview];
   view.innerHTML = `${backBar()}${preview ? `<p class="note preview">${esc(T(preview))}</p>` : ""}
     <article class="bpage" style="--c:${esc(b.color)}"><div class="cover${b.cover ? " has-img" : ""}">${b.cover ? `<img src="${esc(fileUrl(b.cover))}" alt="" width="1280" height="720">` : ""}</div><div class="inner">
       ${logoHtml(b, "lg")}

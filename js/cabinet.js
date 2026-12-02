@@ -16,8 +16,11 @@ ROUTES.cabinet = async (view, [tab], asId) => {
   const d = await api("/api/cabinet"), b = d.business;
   const base = asId ? `manage/${asId}` : "cabinet";
   tab = tab || "card";
+  if (b.suspended && !asId) tab = "billing";  // приостановлен: доступна только оплата (и поддержка в шапке)
   const fresh = d.bookings.filter(x => x.status === "new").length;
-  const status = b.status === "pending" ? `<p class="note">${esc(T("Карточка на проверке у команды Песочницы. Пока заполните её — после одобрения она появится в каталоге."))}</p>`
+  const due = b.pay_due ? fmtDay(new Date(b.pay_due * 1000).toISOString().slice(0, 10)) : "";
+  const status = b.suspended ? `<p class="note bad">${esc(T(asId ? "Кабинет приостановлен: тариф не оплачен к сроку ({d}). Бизнеса нет в каталоге и акциях; владельцу доступна только «Оплата»." : "Кабинет приостановлен: тариф не оплачен к сроку ({d}). Карточка и акции скрыты из каталога. Оплатите тариф — всё вернётся сразу. Вопросы — в «Поддержку».", {d: due}))}</p>`
+    : b.status === "pending" ? `<p class="note">${esc(T("Карточка на проверке у команды Песочницы. Пока заполните её — после одобрения она появится в каталоге."))}</p>`
     : b.status === "blocked" ? `<p class="note bad">${esc(T("Карточка заблокирована. Напишите в поддержку, чтобы разобраться."))}</p>`
     : b.paused ? `<p class="note">${esc(T("Карточка на паузе и скрыта из каталога. Включить её можно во вкладке «Карточка»."))}</p>`
     : !b.short ? `<p class="note">${esc(T("Добро пожаловать! Заполните карточку — она появится в каталоге, как только вы напишете «Коротко — чем вы полезны». Потом добавьте акции во вкладке «Акции»."))}</p>` : "";
@@ -26,7 +29,7 @@ ROUTES.cabinet = async (view, [tab], asId) => {
       <a href="#/admin/businesses">${esc(T("← В Админку"))}</a></p>` : ""}<section class="hero"><div><h1>${esc(b.name)}</h1><p class="lead">${esc(T("Кабинет бизнеса"))} · ${esc(asId ? b.email || "—" : me.email)}${plan ? ` · <span class="pill acc">${esc(T("Тариф «{p}»", {p: T(plan.name)}))}</span>` : ""}</p></div>
       <a class="btn ghost" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a></section>
     ${status ? `<div style="margin-bottom:16px">${status}</div>` : ""}
-    ${tabs(base, [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["team", T("Команда")], ["billing", T("Оплата")], ["invite", T("Приглашения")], ...(asId ? [] : [["account", T("Аккаунт")]])], tab)}
+    ${b.suspended && !asId ? tabs(base, [["billing", T("Оплата")]], tab) : tabs(base, [["card", T("Карточка")], ["offers", T("Акции")], ["bookings", T("Заявки"), fresh], ["reviews", T("Отзывы")], ["stats", T("Аналитика")], ["team", T("Команда")], ["billing", T("Оплата")], ["invite", T("Приглашения")], ...(asId ? [] : [["account", T("Аккаунт")]])], tab)}
     <div id="tab"></div>`;
   const fn = {card: cabCard, offers: cabOffers, bookings: cabBookings, reviews: cabReviews, stats: cabStats, team: cabTeam, billing: cabBilling, invite: cabInvite, account: cabAccount}[tab] || cabCard;
   fn($("#tab"), d);
@@ -71,7 +74,7 @@ function cabCard(el, d) {
     <label class="ck"><input type="checkbox" name="booking_on" ${b.booking_on ? "checked" : ""}> <span><b>${esc(T("Принимать заявки на запись"))}</b><br><span class="muted small">${esc(T("Клиенты оставят имя и телефон, заявки появятся во вкладке «Заявки»."))}</span></span></label>
     <label class="ck"><input type="checkbox" name="paused" ${b.paused ? "checked" : ""}> <span><b>${esc(T("Поставить карточку на паузу"))}</b><br><span class="muted small">${esc(T("Скроем её из каталога, пока не снимете отметку."))}</span></span></label>
     <p class="msg" id="cm"></p>
-    <div class="row"><button class="btn" id="csave">${esc(T("Сохранить"))}</button></div>
+    <div class="row" id="csrow" hidden><button class="btn" id="csave">${esc(T("Сохранить"))}</button><span class="muted small">${esc(T("Есть несохранённые изменения"))}</span></div>
   </form>`;
   // адреса: страна (список ISO, названия от браузера) + город + адрес; «×» убирает строку
   const ccOpts = cc => `<option value="">${esc(T("Страна"))}</option>` + countriesSorted(S.meta.countries).map(c => `<option value="${c}" ${c === cc ? "selected" : ""}>${flag(c)} ${esc(countryName(c))}</option>`).join("");
@@ -107,13 +110,21 @@ function cabCard(el, d) {
     };
     im.src = url;
   };
-  $("#cf").onsubmit = async e => {
-    e.preventDefault();
-    const f = new FormData(e.target), body = Object.fromEntries(f);
+  const collect = () => {
+    const f = new FormData($("#cf")), body = Object.fromEntries(f);
     body.booking_on = f.has("booking_on"); body.paused = f.has("paused"); body.online = f.has("online"); body.color = color;
     body.locations = $$("#locs .loc").map(r => Object.fromEntries($$("[data-k]", r).map(i => [i.dataset.k, i.value.trim()])));
+    return body;
+  };
+  // «Сохранить» — только когда что-то изменили (сравниваем с тем, что сохранено)
+  let saved = JSON.stringify(collect());
+  const dirty = () => { $("#csrow").hidden = JSON.stringify(collect()) === saved; };
+  $("#cf").addEventListener("input", dirty); $("#cf").addEventListener("change", dirty); $("#cf").addEventListener("click", () => setTimeout(dirty));
+  $("#cf").onsubmit = async e => {
+    e.preventDefault();
+    const body = collect();
     await busy($("#csave"), async () => {
-      try { await put("/api/cabinet/card", body); say($("#cm"), T("Сохранено"), true); toast(T("Карточка сохранена")); }
+      try { await put("/api/cabinet/card", body); saved = JSON.stringify(body); dirty(); say($("#cm"), T("Сохранено"), true); toast(T("Карточка сохранена")); }
       catch (x) { say($("#cm"), x.message); }
     });
   };
@@ -290,16 +301,21 @@ async function cabBilling(el, d, tries = 0) {
   const back = location.hash.replace(/\/paid$/, ""), justPaid = /\/paid$/.test(location.hash);
   const live = ["active", "trialing", "past_due"].includes(s.status);
   const st = PAY_ST[s.status] || ["", "Не оплачено"];
-  const asTeam = location.hash.match(/^#\/manage\/(\d+)/)?.[1];  // суперадмин в кабинете бизнеса — может сменить тариф здесь же
+  const asTeam = location.hash.match(/^#\/manage\/(\d+)/)?.[1];
+  const iso = ts => { const x = new Date(ts * 1000); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+  const dueVal = s.pay_due ? iso(s.pay_due) : iso(Date.now() / 1000 + 7 * 86400);  // суперадмин в кабинете бизнеса — может сменить тариф здесь же
   const money = n => T("{n} €/мес", {n: n.toLocaleString(LANG)});
   el.innerHTML = `<section class="panel" style="max-width:760px"><h2>${esc(T("Оплата тарифа"))}</h2>
     ${s.enabled && s.test ? `<p class="note warn-note small"><b>${esc(T("Тестовый режим — деньги не списываются."))}</b> ${esc(T("Для проверки используйте карту 4242 4242 4242 4242, любой будущий срок и любой CVC."))}</p>` : ""}
     <div class="item" style="margin-top:12px"><div><b>${esc(T("Тариф «{p}»", {p: T(s.plan_name)}))}</b> <span class="muted">· ${esc(s.price ? money(s.price) : T("без оплаты"))}</span>
       ${s.price ? `<p class="small" style="margin:6px 0 0"><span class="pill ${st[0]}">${esc(T(st[1]))}</span>
+        ${!live && s.pay_due ? ` <span class="${s.suspended ? "bad-text" : "muted"}">${esc(T(s.suspended ? "Срок оплаты прошёл {d}" : "Оплатить до {d}", {d: fmtDay(new Date(s.pay_due * 1000).toISOString().slice(0, 10))}))}</span>` : ""}
         ${live && s.paid_until ? ` <span class="muted">${esc(T(s.status === "past_due" ? "Stripe повторит списание; обновите карту в «Управлять оплатой»" : "Следующее списание {d} — автоматически", {d: fmtDay(new Date(s.paid_until * 1000).toISOString().slice(0, 10))}))}</span>` : ""}</p>` : ""}</div></div>
     ${asTeam ? `<form class="row team-plan" id="tplan" style="margin-top:12px"><label class="plan-sel">${esc(T("Тариф (меняет команда)"))}
         <select class="sel sm" name="plan">${S.meta.plans.map(p => `<option value="${esc(p.key)}" ${p.key === s.plan ? "selected" : ""}>${esc(T(p.name))} — ${esc(p.price ? money(p.price) : T("без оплаты"))}</option>`).join("")}</select></label>
-        <button class="btn ghost sm">${esc(T("Сменить тариф"))}</button></form>` : ""}
+        <label class="plan-sel">${esc(T("Оплатить до"))} <input class="inp sm" type="date" name="pay_due" value="${esc(dueVal)}"></label>
+        <button class="btn ghost sm">${esc(T("Сохранить"))}</button></form>
+        <p class="muted small" style="margin:4px 0 0">${esc(T("Срок нужен для платного тарифа: не оплатят к концу этого дня — кабинет приостановится, бизнес пропадёт из каталога и акций. Владельцу уходит письмо."))}</p>` : ""}
     ${live && s.paid_plan && s.paid_plan !== s.plan ? `<p class="note small" style="margin-top:10px">${esc(T("Команда назначила другой тариф, а подписка оформлена на прежний. Напишите нам — поможем перейти без двойной оплаты."))}</p>` : ""}
     ${justPaid && !live ? `<p class="note small" style="margin-top:10px" id="bwait">${esc(T(tries < 10 ? "Оплата прошла — ждём подтверждение от Stripe, обычно несколько секунд…" : "Подтверждение от Stripe ещё не пришло. Обновите страницу через минуту; если статус не сменится — напишите в поддержку."))}</p>` : ""}
     ${!s.enabled ? `<p class="muted small" style="margin-top:10px">${esc(T("Оплата картой скоро появится. Пока тариф подключает команда Песочницы."))}</p>` : `
@@ -313,10 +329,11 @@ async function cabBilling(el, d, tries = 0) {
   });
   if ($("#tplan")) $("#tplan").onsubmit = e => {
     e.preventDefault();
-    const plan = e.target.plan.value;
-    if (plan === s.plan) return;
+    const plan = e.target.plan.value, paid = S.meta.plans.find(p => p.key === plan)?.price > 0;
+    const body = paid && !live ? {plan, pay_due: e.target.pay_due.value} : {plan};
+    if (plan === s.plan && (!body.pay_due || (s.pay_due && body.pay_due === iso(s.pay_due)))) return;
     busy($("#tplan button"), async () => {
-      try { await put(`/api/admin/businesses/${asTeam}`, {plan}); toast(T("Тариф изменён — владельцу отправлено письмо")); render(); }
+      try { await put(`/api/admin/businesses/${asTeam}`, body); toast(T("Сохранено — владельцу отправлено письмо")); render(); }
       catch (x) { say($("#bm"), x.message); }
     });
   };

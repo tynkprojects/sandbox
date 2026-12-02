@@ -526,3 +526,7 @@ body.closed #nav,body.closed .foot a[href="#/join"],body.closed #backbar,body.cl
 .lx span{position:absolute;transform:translateX(-50%);white-space:nowrap}.lx span:first-child{transform:none}.lx span:last-child{transform:translateX(-100%)}
 .hbars.geo .hb small{font-weight:500;margin-left:4px}
 .hbars.geo .hb{grid-template-columns:minmax(130px,200px) 1fr 74px}
+.due-box{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}.due-box[hidden]{display:none}
+.ck.inline{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:.9rem}
+.inp.bad{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.inp:disabled{opacity:.45;cursor:not-allowed}

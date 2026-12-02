@@ -313,9 +313,10 @@ async function cabBilling(el, d, tries = 0) {
         ${live && s.paid_until ? ` <span class="muted">${esc(T(s.status === "past_due" ? "Stripe повторит списание; обновите карту в «Управлять оплатой»" : "Следующее списание {d} – автоматически", {d: fmtDay(new Date(s.paid_until * 1000).toISOString().slice(0, 10))}))}</span>` : ""}</p>` : ""}</div></div>
     ${asTeam ? `<form class="row team-plan" id="tplan" style="margin-top:12px"><label class="plan-sel">${esc(T("Тариф (меняет команда)"))}
         <select class="sel sm" name="plan">${S.meta.plans.map(p => `<option value="${esc(p.key)}" ${p.key === s.plan ? "selected" : ""}>${esc(T(p.name))} – ${esc(p.price ? money(p.price) : T("без оплаты"))}</option>`).join("")}</select></label>
-        <label class="plan-sel">${esc(T("Оплатить до"))} <input class="inp sm" type="date" name="pay_due" value="${esc(dueVal)}"></label>
+        <span class="due-box" id="duebox"><label class="plan-sel">${esc(T("Оплатить до"))} <input class="inp sm" type="date" name="pay_due" value="${esc(s.pay_due ? iso(s.pay_due) : "")}"></label>
+          <label class="ck inline"><input type="checkbox" name="nodue" ${s.price > 0 && !s.pay_due ? "checked" : ""}> <span>${esc(T("Бессрочно"))}</span></label></span>
         <button class="btn ghost sm">${esc(T("Сохранить"))}</button></form>
-        <p class="muted small" style="margin:4px 0 0">${esc(T("Срок нужен для платного тарифа: не оплатят к концу этого дня – кабинет приостановится, бизнес пропадёт из каталога и акций. Владельцу уходит письмо."))}</p>` : ""}
+        <p class="muted small" style="margin:4px 0 0">${esc(T("Срок нужен для платного тарифа: не оплатят к концу этого дня – кабинет приостановится, бизнес пропадёт из каталога и акций. «Бессрочно» – без срока, кабинет не приостанавливается. Владельцу уходит письмо."))}</p>` : ""}
     ${live && s.paid_plan && s.paid_plan !== s.plan ? `<p class="note small" style="margin-top:10px">${esc(T("Команда назначила другой тариф, а подписка оформлена на прежний. Напишите нам – поможем перейти без двойной оплаты."))}</p>` : ""}
     ${justPaid && !live ? `<p class="note small" style="margin-top:10px" id="bwait">${esc(T(tries < 10 ? "Оплата прошла – ждём подтверждение от Stripe, обычно несколько секунд…" : "Подтверждение от Stripe ещё не пришло. Обновите страницу через минуту; если статус не сменится – напишите в поддержку."))}</p>` : ""}
     ${!s.enabled ? `<p class="muted small" style="margin-top:10px">${esc(T("Оплата картой скоро появится. Пока тариф подключает команда Песочницы."))}</p>` : `
@@ -327,11 +328,32 @@ async function cabBilling(el, d, tries = 0) {
   const go2 = (path, btn) => busy(btn, async () => {
     try { location.href = (await api(path, {back})).url; } catch (x) { say($("#bm"), x.message); }
   });
-  if ($("#tplan")) $("#tplan").onsubmit = e => {
+  // срок оплаты: «Бессрочно» выключает дату; без галочки дата обязательна. Для бесплатного тарифа и уже оплаченной подписки срок не нужен
+  const tf = $("#tplan");
+  const dueSync = () => {
+    if (!tf) return;
+    const paid = S.meta.plans.find(p => p.key === tf.plan.value)?.price > 0;
+    $("#duebox").hidden = !paid || live;
+    tf.pay_due.disabled = tf.nodue.checked;
+    if (tf.nodue.checked) tf.pay_due.classList.remove("bad");
+  };
+  if (tf) {
+    tf.plan.onchange = () => { if (!s.pay_due && !tf.pay_due.value && !tf.nodue.checked) tf.pay_due.value = dueVal; dueSync(); };
+    tf.nodue.onchange = () => { if (!tf.nodue.checked && !tf.pay_due.value) tf.pay_due.value = dueVal; dueSync(); };
+    tf.pay_due.oninput = () => tf.pay_due.classList.remove("bad");
+    dueSync();
+  }
+  if (tf) tf.onsubmit = e => {
     e.preventDefault();
-    const plan = e.target.plan.value, paid = S.meta.plans.find(p => p.key === plan)?.price > 0;
-    const body = paid && !live ? {plan, pay_due: e.target.pay_due.value} : {plan};
-    if (plan === s.plan && (!body.pay_due || (s.pay_due && body.pay_due === iso(s.pay_due)))) return;
+    const plan = tf.plan.value, paid = S.meta.plans.find(p => p.key === plan)?.price > 0;
+    if (paid && !live && !tf.nodue.checked && !tf.pay_due.value) {
+      tf.pay_due.classList.add("bad"); tf.pay_due.focus();
+      return say($("#bm"), T("Укажите срок оплаты или отметьте «Бессрочно»"));
+    }
+    const due = tf.nodue.checked ? null : tf.pay_due.value;
+    const body = paid && !live ? {plan, pay_due: due} : {plan};
+    if (plan === s.plan && paid && !live && (due ? s.pay_due && due === iso(s.pay_due) : !s.pay_due)) return say($("#bm"), T("Ничего не изменилось"));
+    if (plan === s.plan && !(paid && !live)) return;
     busy($("#tplan button"), async () => {
       try { await put(`/api/admin/businesses/${asTeam}`, body); toast(T("Сохранено – владельцу отправлено письмо")); render(); }
       catch (x) { say($("#bm"), x.message); }

@@ -370,7 +370,6 @@ async function admStats(el, ov, p = PERIOD, sort = "views", osort = "impr") {
   el.innerHTML = `<div class="loading">${esc(T("Загружаем…"))}</div>`;
   const d = await api(`/api/admin/stats?${periodQ(p)}`), t = d.totals;
   const k = (n, label, hint) => `<div class="kpi" title="${esc(hint ? T(hint) : "")}"><b>${n}</b><small>${esc(T(label))}</small></div>`;
-  const max = Math.max(1, ...d.days.map(x => x.views));
   const cols = [["name", "Бизнес"], ["views", "Просмотры"], ["uniq", "Уникальные"], ["avg_sec", "Ср. время"], ["clicks", "Нажатия"], ["bookings", "Записи"], ["conv", "Действия, %"]];
   const items = [...d.items].sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : (b[sort] ?? -1) - (a[sort] ?? -1));
   const ocols = [["title", "Акция"], ["biz", "Бизнес"], ["impr", "Показы в ленте"], ["opens", "Открытия"], ["ctr", "Открыли, %"]];
@@ -380,8 +379,8 @@ async function admStats(el, ov, p = PERIOD, sort = "views", osort = "impr") {
       ${periodBar(p, d)}</div>
     <div class="kpis">${k(t.views, "Просмотров страниц")}${k(t.uniq, "Уникальных за сутки", "Сумма уникальных по дням: один человек в разные дни считается заново")}${k(fmtSec(t.avg_sec), "Среднее время на странице")}${k(t.clicks, "Нажатий на контакты")}${k(t.bookings, "Записей")}</div>
     <section class="panel"><h2>${esc(T("Просмотры по дням – все бизнесы"))}</h2>
-      ${t.views ? `<div class="vbars">${d.days.map(x => `<i style="height:${Math.max(x.views ? 2 : 0, Math.round(x.views / max * 100))}%" title="${esc(fmtDay(x.day))}: ${x.views}"></i>`).join("")}</div>
-        <div class="vticks"><span>${esc(fmtDay(d.days[0].day))}</span><span>${esc(fmtDay(d.days.at(-1).day))}</span></div>` : `<p class="muted">${esc(T("Пока просмотров нет."))}</p>`}</section>
+      ${t.views ? lineChart(d.days.map(x => ({day: x.day, n: x.views})), viewWord) : `<p class="muted">${esc(T("Пока просмотров нет."))}</p>`}</section>
+    ${geoBlock(d.geo, "h2")}
     <section class="panel" style="margin-top:10px"><h2>${esc(T("Бизнесы"))}</h2><div class="tbl-wrap"><table class="tbl" id="bt"><thead><tr>${cols.map(([c, n]) => `<th data-c="${c}" class="${c === sort ? "on" : ""}">${esc(T(n))}</th>`).join("")}</tr></thead>
       <tbody>${items.map(x => `<tr><td><a href="#/admin/businesses/${x.id}/history">${esc(x.name)}</a>${x.draft ? ` <span class="pill">${esc(T("черновик"))}</span>` : ""}</td><td>${x.views}</td><td>${x.uniq}</td><td>${esc(fmtSec(x.avg_sec))}</td>
         <td title="${esc(STAT_KINDS_ADMIN.map(([kk, nn]) => `${T(nn)}: ${x.by_kind[kk]}`).join(" · "))}">${x.clicks}</td><td>${x.bookings}</td><td>${x.conv == null ? "–" : x.conv + "%"}</td></tr>`).join("")}</tbody></table></div></section>

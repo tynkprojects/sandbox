@@ -350,17 +350,15 @@ async function cabStats(el, d, p = PERIOD) {
   const clicks = STAT_KINDS.reduce((n, [k]) => n + t[k], 0);
   const conv = t.view ? Math.round((clicks + t.booking) / t.view * 100) : null;
   const k = (n, label, hint) => `<div class="kpi" title="${esc(hint ? T(hint) : "")}"><b>${n}</b><small>${esc(T(label))}</small></div>`;
-  const max = Math.max(1, ...st.days.map(x => x.view));
-  const bars = st.days.map(x => `<i style="height:${Math.max(x.view ? 2 : 0, Math.round(x.view / max * 100))}%" title="${esc(fmtDay(x.day))}: ${x.view} ${esc(plural(x.view, ["просмотр", "просмотра", "просмотров"], ["view", "views"]))}"></i>`).join("");
-  const ticks = `<div class="vticks"><span>${esc(fmtDay(st.days[0].day))}</span><span>${esc(fmtDay(st.days[Math.floor(st.days.length / 2)].day))}</span><span>${esc(fmtDay(st.days.at(-1).day))}</span></div>`;
   el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
       <p class="muted" style="margin:0">${esc(T("Сколько людей открыли вашу страницу и что нажали. Свои просмотры не считаются."))}</p>
       ${periodBar(p, st)}</div>
     <div class="kpis stats-kpis">${k(t.view, "Просмотров страницы", "Один человек считается один раз в день")}${k(clicks, "Нажатий на контакты и ссылки")}${k(t.booking, "Заявок на запись")}
       ${k(conv == null ? "–" : conv + "%", "Сделали действие после просмотра", "Нажатия и заявки, делённые на просмотры")}${k(t.reviews, "Новых отзывов")}${k(st.rating.avg ? fmtAvg(st.rating.avg) + " ★" : "–", "Рейтинг")}</div>
     <section class="panel"><h3>${esc(T("Просмотры по дням"))}</h3>
-      ${t.view ? `<div class="vbars" role="img" aria-label="${esc(T("Просмотры по дням"))}">${bars}</div>${ticks}`
+      ${t.view ? lineChart(st.days.map(x => ({day: x.day, n: x.view})), viewWord)
         : `<p class="muted" style="margin:8px 0 0">${esc(T("Пока просмотров нет. Поделитесь ссылкой на свою страницу – данные появятся здесь."))}</p>`}</section>
+    ${geoBlock(st.geo)}
     <section class="panel" style="margin-top:12px"><h3>${esc(T("Что нажимали"))}</h3>
       <div class="hbars">${STAT_KINDS.map(([key, label]) => `<div class="hb"><span>${esc(T(label))}</span><span class="bar-wrap"><i style="width:${clicks ? Math.round(t[key] / Math.max(...STAT_KINDS.map(([x]) => t[x])) * 100) : 0}%"></i></span><b>${t[key]}</b></div>`).join("")}</div></section>`;
   periodWire(el, p, np => cabStats(el, d, np));

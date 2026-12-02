@@ -512,3 +512,17 @@ body{overflow-x:clip}
 @media (max-width:520px){.flab{min-width:0;width:100%}}
 @media (max-width:640px){[data-area=admin] .item.stack .row{width:100%}}
 body.closed #nav,body.closed .foot a[href="#/join"],body.closed #backbar,body.closed .auth>.x-close,body.closed .back{display:none!important}
+.lchart{position:relative;margin-top:12px;padding-left:34px}
+.ly{position:absolute;left:0;top:0;height:150px;width:30px;display:flex;flex-direction:column;justify-content:space-between;font-size:.72rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.ly span{transform:translateY(-50%)}.ly span:first-child{transform:none}.ly span:last-child{transform:translateY(-100%)}
+.lplot{position:relative;height:150px;cursor:crosshair;touch-action:pan-y}
+.lgrid{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}.lgrid i{border-top:1px dashed var(--line)}.lgrid i:last-child{border-top-style:solid}
+.lplot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lplot .ll{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.lplot .la{fill:color-mix(in srgb,var(--accent) 14%,transparent);stroke:none}
+.ldot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--card);pointer-events:none}
+.ltip{position:absolute;top:-6px;transform:translate(-50%,-100%);background:var(--ink);color:var(--card);font-size:.75rem;padding:4px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.lx{position:relative;height:18px;margin-top:4px;font-size:.74rem;color:var(--muted)}
+.lx span{position:absolute;transform:translateX(-50%);white-space:nowrap}.lx span:first-child{transform:none}.lx span:last-child{transform:translateX(-100%)}
+.hbars.geo .hb small{font-weight:500;margin-left:4px}
+.hbars.geo .hb{grid-template-columns:minmax(130px,200px) 1fr 74px}

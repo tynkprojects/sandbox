@@ -148,6 +148,46 @@ function planFacts(p) {
     p.places ? T("Адресов: до {n}", {n: p.places}) : T("Адресов: без ограничений"), T("Аккаунтов: до {n}", {n: p.accounts}), ...p.features.map(f => T(f))];
   return lines.map(x => `<span class="lim">${esc(x)}</span>`).join("");
 }
+/* Линейный график по дням: pts = [{day, n}], unit(n) – подпись к числу. Линия и заливка в SVG (тянется по ширине),
+   подписи и подсказка – обычным HTML, чтобы текст не искажался. Наведение/касание – точка и «дата: число» */
+const niceMax = v => { if (v <= 4) return Math.max(1, v); const p = 10 ** Math.floor(Math.log10(v)), m = v / p; return (m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+function lineChart(pts, unit) {
+  const max = niceMax(Math.max(...pts.map(p => p.n))), n = pts.length;
+  const x = i => n > 1 ? i / (n - 1) * 1000 : 500, y = v => 100 - v / max * 100;
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.n).toFixed(1)}`).join("");
+  const area = `${line}L${x(n - 1)},100L${x(0)},100Z`;
+  const ticks = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i);
+  return `<div class="lchart" data-pts='${esc(JSON.stringify(pts.map(p => [p.day, p.n])))}' data-unit="${esc(unit(2))}|${esc(unit(5))}|${esc(unit(1))}">
+    <div class="ly">${[max, max / 2, 0].map(v => `<span>${Number.isInteger(v) ? v : v.toFixed(1)}</span>`).join("")}</div>
+    <div class="lplot"><div class="lgrid"><i></i><i></i><i></i></div>
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path class="la" d="${area}"/><path class="ll" d="${line}" vector-effect="non-scaling-stroke"/></svg>
+      <b class="ldot" hidden></b><span class="ltip" hidden></span></div>
+    <div class="lx">${ticks.map(i => `<span style="left:${n > 1 ? i / (n - 1) * 100 : 50}%">${esc(fmtDay(pts[i].day))}</span>`).join("")}</div></div>`;
+}
+// подсказка графика: одна на все графики, через делегирование
+["mousemove", "touchstart", "touchmove"].forEach(ev => document.addEventListener(ev, e => {
+  const plot = e.target.closest && e.target.closest(".lplot"); if (!plot) return;
+  const ch = plot.closest(".lchart"), pts = JSON.parse(ch.dataset.pts), [u2, u5, u1] = ch.dataset.unit.split("|");
+  const r = plot.getBoundingClientRect(), cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+  const i = Math.max(0, Math.min(pts.length - 1, Math.round(cx / r.width * (pts.length - 1)))), max = niceMax(Math.max(...pts.map(p => p[1])));
+  const px = pts.length > 1 ? i / (pts.length - 1) * 100 : 50, py = 100 - pts[i][1] / max * 100, v = pts[i][1];
+  const dot = $(".ldot", plot), tip = $(".ltip", plot);
+  dot.hidden = tip.hidden = false; dot.style.left = px + "%"; dot.style.top = py + "%";
+  tip.textContent = `${fmtDay(pts[i][0])}: ${v} ${LANG === "en" ? (v === 1 ? u1 : u2) : plural(v, [u1, u2, u5], [u1, u2])}`;
+  tip.style.left = Math.min(Math.max(px, 12), 88) + "%";
+}, {passive: true}));
+document.addEventListener("mouseout", e => { const p = e.target.closest && e.target.closest(".lplot"); if (p && !p.contains(e.relatedTarget)) { $(".ldot", p).hidden = $(".ltip", p).hidden = true; } });
+// «просмотр/просмотра/просмотров» для подсказки графика: unit(1), unit(2), unit(5)
+const viewWord = n => LANG === "en" ? (n === 1 ? "view" : "views") : n === 1 ? "просмотр" : n === 2 ? "просмотра" : "просмотров";
+/* «Откуда смотрят»: страны по числу просмотров (по IP в момент просмотра, адреса не хранятся). Источник стран – DB-IP (CC BY 4.0) */
+function geoBlock(geo, tag = "h3") {
+  if (!geo || !geo.length) return "";
+  const total = geo.reduce((s, g) => s + g.n, 0), top = geo.slice(0, 10);
+  return `<section class="panel" style="margin-top:12px"><${tag}>${esc(T("Откуда смотрят"))}</${tag}><div class="hbars geo">${top.map(g => `<div class="hb">
+      <span>${g.cc === "??" ? esc(T("Не определено")) : `${flag(g.cc)} ${esc(countryName(g.cc))}`}</span>
+      <span class="bar-wrap"><i style="width:${Math.round(g.n / top[0].n * 100)}%"></i></span><b>${g.n} <small class="muted">${Math.round(g.n / total * 100)}%</small></b></div>`).join("")}</div>
+    <p class="muted small" style="margin:8px 0 0">${esc(T("Страна – по адресу в момент просмотра, сами адреса не хранятся. Данные о странах:"))} <a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP</a></p></section>`;
+}
 let PERIOD = {days: 30};  // последний выбранный период – переживает смену языка и перерисовку
 const periodQ = p => p.from ? `from=${p.from}&to=${p.to}` : `days=${p.days}`;
 const periodBar = (p, r) => {

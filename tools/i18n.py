@@ -61,14 +61,17 @@ def main():
     missing = [k for k in keys if k not in en]
     bad = [k for k in keys if k in en and set(re.findall(r"\{\w+\}", k)) != set(re.findall(r"\{\w+\}", en[k]))]
     cyr = [k for k, v in en.items() if CYR.search(v)]
+    # длинное тире «\u2014» не используем нигде (решение Николая 02.12) – только короткое «\u2013»
+    dash = [str(f.relative_to(WEB)) for f in [*WEB.glob("js/*.js"), *WEB.glob("*.html"), *WEB.glob("css/*.css"), WEB / "manifest.webmanifest"]
+            if "\u2014" in f.read_text(encoding="utf-8")]
     if "--missing" in sys.argv:
         print(json.dumps({k: "" for k in missing}, ensure_ascii=False, indent=1))
         return 0
-    for title, lst in (("нет перевода", missing), ("не совпадают {…}", bad), ("кириллица в переводе", cyr)):
+    for title, lst in (("нет перевода", missing), ("не совпадают {…}", bad), ("кириллица в переводе", cyr), ("длинное тире", dash)):
         if lst:
             print(f"{title}: {len(lst)}"); [print("  ", x) for x in lst[:20]]
     print(f"строк: {len(keys)}, в словаре: {len(en)}")
-    return 1 if missing or bad or cyr else 0
+    return 1 if missing or bad or cyr or dash else 0
 
 
 if __name__ == "__main__":

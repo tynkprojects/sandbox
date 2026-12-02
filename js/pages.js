@@ -6,7 +6,9 @@ function bizCard(b) {
   const tags = [b.featured || b.pinned ? `<span class="pill warn">★ ${esc(T("Рекомендуем"))}</span>` : "",
     b.offers ? `<span class="pill acc">${b.offers} ${esc(plural(b.offers, ["акция", "акции", "акций"], ["offer", "offers"]))}</span>` : "",
     b.booking_on ? `<span class="pill">${esc(T("Запись онлайн"))}</span>` : ""].join("");
-  return `<a class="bcard${b.cover ? " has-cover" : ""}" href="#/b/${encodeURIComponent(b.slug)}">${b.cover ? `<img class="bcover" src="${esc(fileUrl(b.cover))}" alt="" loading="lazy" width="1280" height="720">` : ""}
+  // у бизнеса есть свой лендинг (НАЗВАНИЕ.selecta.my) — карточка ведёт туда, в новой вкладке
+  const href = /^https:\/\//.test(b.landing_url || "") ? b.landing_url : `#/b/${encodeURIComponent(b.slug)}`;
+  return `<a class="bcard${b.cover ? " has-cover" : ""}" href="${esc(href)}"${b.landing_url ? ' target="_blank" rel="noopener"' : ""}>${b.cover ? `<img class="bcover" src="${esc(fileUrl(b.cover))}" alt="" loading="lazy" width="1280" height="720">` : ""}
     <div class="bhead">${logoHtml(b)}<div><b>${esc(b.name)}</b><span class="muted small">${esc(catName(b.category))}${placeLabel(b) ? " · " + esc(placeLabel(b)) : ""}</span></div></div>
     ${b.rating && b.rating.count ? `<span class="rate">${stars(b.rating.avg)} <b>${fmtAvg(b.rating.avg)}</b> <span class="muted">(${b.rating.count})</span></span>` : ""}
     ${b.short ? `<p>${esc(b.short)}</p>` : ""}<div class="bfoot">${tags}</div></a>`;

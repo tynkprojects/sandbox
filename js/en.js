@@ -500,6 +500,8 @@ window.EN = {
 "Аналитика": "Analytics",
 "{n} дней": "{n} days",
 "Всё время": "Lifetime",
+"Тексты на языке": "Texts in",
+"Язык": "Language",
 "Партнёры": "Partners",
 "Текст кнопки у позиций (по умолчанию «Записаться»)": "Item button text (default “Book”)",
 "Программа": "Programme",

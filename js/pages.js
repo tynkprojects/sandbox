@@ -4,7 +4,7 @@ const CAT = {q: "", cat: "", country: "", city: ""};
 
 function bizCard(b) {
   const tags = [b.featured || b.pinned ? `<span class="pill warn">★ ${esc(T("Рекомендуем"))}</span>` : "",
-    b.offers ? `<span class="pill acc">${b.offers} ${esc(plural(b.offers, ["акция", "акции", "акций"], ["offer", "offers"]))}</span>` : "",
+    b.offers ? `<span class="pill acc">${b.offers} ${esc(plural(b.offers, ["акция", "акции", "акций"], ["offer", "offers"], ["προσφορά", "προσφορές"]))}</span>` : "",
     b.booking_on ? `<span class="pill">${esc(T("Запись онлайн"))}</span>` : ""].join("");
   // у бизнеса есть свой лендинг (НАЗВАНИЕ.selecta.my) – карточка ведёт туда, в новой вкладке
   const href = /^https:\/\//.test(b.landing_url || "") ? b.landing_url : `#/b/${encodeURIComponent(b.slug)}`;

@@ -200,7 +200,7 @@ async function cabSite(el, d) {
   ED.origin = new URL(ED.url).origin;
   el.innerHTML = `<div class="ed">
     <div class="ed-left"><div class="ed-top"><div><h2>${esc(T("Мой сайт"))}</h2><p class="muted small">${esc(r.landing_url.replace("https://", ""))} · ${esc(T("блоки идут на сайте в этом порядке – перетаскивайте, включайте и выключайте"))}</p></div>
-      <div class="seg lang" id="edlang" title="${esc(T("Язык, на котором вы сейчас пишете тексты"))}">${ED_LANGS.map(([k, n]) => `<button type="button" data-el="${k}" class="${k === ED.lang ? "on" : ""}">${n}</button>`).join("")}</div></div>
+      <div class="ed-lp" title="${esc(T("Язык, на котором вы сейчас пишете тексты"))}"><span class="muted small">${esc(T("Тексты на языке"))}</span><div id="edlang"></div></div></div>
       <div id="edlist" class="ed-list-wrap"></div></div>
     <aside class="ed-right"><div class="ed-pubbar"><span class="ed-st" id="edst"></span>
         <div class="row"><button type="button" class="btn ghost sm" id="eddis">${esc(T("Отменить изменения"))}</button><button type="button" class="btn sm" id="edpub">${esc(T("Опубликовать"))}</button></div></div>
@@ -247,8 +247,9 @@ async function cabSite(el, d) {
   L.addEventListener("dragend", () => { dragFrom = null; $$(".ed-blk.drag, .ed-blk.over", L).forEach(x => x.classList.remove("drag", "over")); });
   L.addEventListener("drop", e => { const r = e.target.closest(".ed-blk[data-bi]"); if (dragFrom == null || !r) return; e.preventDefault();
     const to = +r.dataset.bi, [m] = ED.page.blocks.splice(dragFrom, 1); ED.page.blocks.splice(to, 0, m); ED.open = null; dragFrom = null; edChanged(true); });
-  $$("#edlang button").forEach(x => x.onclick = () => { ED.lang = x.dataset.el; $$("#edlang button").forEach(y => y.classList.toggle("on", y === x)); edList();
-    try { ED.frame.contentWindow.postMessage({type: "lang", lang: ED.lang}, ED.origin); } catch { /* */ } });
+  const pickEdLang = l => { ED.lang = l; drawLangPick($("#edlang"), ED.lang, pickEdLang); edList();
+    try { ED.frame.contentWindow.postMessage({type: "lang", lang: ED.lang}, ED.origin); } catch { /* */ } };
+  drawLangPick($("#edlang"), ED.lang, pickEdLang);
   $("#edpub").onclick = async e => { if (ED.dirty) await edSave(); await busy(e.target, async () => { await api("/api/cabinet/landing/publish", {}); ED.hasDraft = false; edStatus(); toast(T("Опубликовано – клиенты видят новую версию")); }); };
   $("#eddis").onclick = async () => { if (!confirm(T("Отменить все неопубликованные изменения? Сайт останется как сейчас у клиентов."))) return;
     await api("/api/cabinet/landing/discard", {}); clearTimeout(ED.timer); const r2 = await api("/api/cabinet/landing"); ED.page = r2.page || defaultPage(b); ED.hasDraft = r2.has_draft; ED.dirty = false; edList(); edStatus(); edReload(); };

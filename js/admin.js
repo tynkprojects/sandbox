@@ -178,7 +178,7 @@ async function admReferrals(el) {
   const top = d.items.filter(b => b.invited).sort((a, b) => b.invited - a.invited);
   const came = d.items.filter(b => b.ref_name);
   el.innerHTML = `<div class="cols" style="margin-top:0"><section class="panel"><h2>${esc(T("Кто приглашает"))}</h2>
-      <div class="list" style="margin-top:12px">${top.map(b => `<div class="item"><div><b>${esc(b.name)}</b><p class="muted small">${esc(T("код {c}", {c: b.ref_code}))}</p></div><span class="pill acc">${b.invited} ${esc(plural(b.invited, ["бизнес", "бизнеса", "бизнесов"], ["business", "businesses"]))}</span></div>`).join("")
+      <div class="list" style="margin-top:12px">${top.map(b => `<div class="item"><div><b>${esc(b.name)}</b><p class="muted small">${esc(T("код {c}", {c: b.ref_code}))}</p></div><span class="pill acc">${b.invited} ${esc(plural(b.invited, ["бизнес", "бизнеса", "бизнесов"], ["business", "businesses"], ["επιχείρηση", "επιχειρήσεις"]))}</span></div>`).join("")
         || `<p class="muted" style="margin:0">${esc(T("Пока никто не пригласил."))}</p>`}</div></section>
     <section class="panel"><h2>${esc(T("Пришли по приглашению: {n}", {n: came.length}))}</h2>
       <div class="list" style="margin-top:12px">${came.map(b => `<div class="item"><div><b>${esc(b.name)}</b><p class="muted small">${esc(T("от «{n}»", {n: b.ref_name}))} · ${esc(fmtDate(b.created))}</p></div>${bizPill(b.status)}</div>`).join("")

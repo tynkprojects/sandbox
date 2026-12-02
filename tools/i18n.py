@@ -29,7 +29,7 @@ def js_strings(src):
 def collect():
     keys = []
     for f in sorted((WEB / "js").glob("*.js")):
-        if f.name != "en.js":
+        if f.name not in ("en.js", "el.js"):
             keys += js_strings(f.read_text())
     keys += [m.strip() for m in re.findall(r"data-t(?:-title)?(?:=\"([^\"]+)\")?", "")]
     html = (WEB / "index.html").read_text()
@@ -56,8 +56,16 @@ def load_en():
     return json.loads(s[s.index("{"): s.rindex("}") + 1])
 
 
+def load_el():
+    s = (WEB / "js" / "el.js").read_text()
+    return json.loads(s[s.index("{"): s.rindex("}") + 1])
+
+
 def main():
     keys, en = collect(), load_en()
+    el = load_el()
+    el_missing = [k for k in keys if k not in el]  # греческий: каждая строка сайта должна быть переведена
+    el_bad = [k for k in keys if k in el and set(re.findall(r"\{\w+\}", k)) != set(re.findall(r"\{\w+\}", el[k]))]
     missing = [k for k in keys if k not in en]
     bad = [k for k in keys if k in en and set(re.findall(r"\{\w+\}", k)) != set(re.findall(r"\{\w+\}", en[k]))]
     cyr = [k for k, v in en.items() if CYR.search(v)]
@@ -67,11 +75,11 @@ def main():
     if "--missing" in sys.argv:
         print(json.dumps({k: "" for k in missing}, ensure_ascii=False, indent=1))
         return 0
-    for title, lst in (("нет перевода", missing), ("не совпадают {…}", bad), ("кириллица в переводе", cyr), ("длинное тире", dash)):
+    for title, lst in (("нет перевода", missing), ("не совпадают {…}", bad), ("кириллица в переводе", cyr), ("длинное тире", dash), ("нет греческого", el_missing), ("греческий: не совпадают {…}", el_bad)):
         if lst:
             print(f"{title}: {len(lst)}"); [print("  ", x) for x in lst[:20]]
     print(f"строк: {len(keys)}, в словаре: {len(en)}")
-    return 1 if missing or bad or cyr or dash else 0
+    return 1 if missing or bad or cyr or dash or el_missing or el_bad else 0
 
 
 if __name__ == "__main__":

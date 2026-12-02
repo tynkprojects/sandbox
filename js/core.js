@@ -17,19 +17,21 @@ function setTheme(t) {
 }
 try { const t = localStorage.getItem("sb_theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch { /* как в системе */ }
 
-/* язык: выбор человека (localStorage) → язык браузера; тексты – по-русски в коде, перевод в en.js */
+/* язык: выбор человека (localStorage), иначе английский (решение 02.12: по умолчанию везде EN, затем EL и RU).
+   Тексты – по-русски в коде; переводы – en.js и el.js (нет греческого – английский) */
+const LANGS = [["en", "English"], ["el", "Ελληνικά"], ["ru", "Русский"]];
 let LANG = (() => {
-  try { const s = localStorage.getItem("sb_lang"); if (s === "ru" || s === "en") return s; } catch { /* приватный режим */ }
-  return /^(ru|uk|be|kk)/i.test(navigator.language || "") ? "ru" : "en";
+  try { const s = localStorage.getItem("sb_lang"); if (LANGS.some(([k]) => k === s)) return s; } catch { /* приватный режим */ }
+  return "en";
 })();
 function T(s, v) {
-  let t = LANG === "en" ? (EN[s] ?? s) : s;
+  let t = LANG === "ru" ? s : LANG === "el" ? (window.EL && EL[s]) ?? EN[s] ?? s : EN[s] ?? s;
   if (v) t = t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
   return t;
 }
 /* сообщения сервера: «Поле: текст» переводим по частям */
 function TE(msg) {
-  if (LANG !== "en" || EN[msg]) return T(msg);
+  if (LANG === "ru" || EN[msg]) return T(msg);
   const i = msg.indexOf(": ");
   return i > 0 ? `${T(msg.slice(0, i))}: ${T(msg.slice(i + 2))}` : msg;
 }
@@ -58,12 +60,13 @@ function applyStatic() {
   document.documentElement.lang = LANG;
   $$("[data-t]").forEach(el => { el.dataset.ru = el.dataset.ru || el.textContent; el.textContent = T(el.dataset.ru); });
   $$("[data-t-title]").forEach(el => { el.title = T(el.dataset.tTitle); el.setAttribute("aria-label", T(el.dataset.tTitle)); });
-  $$("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l === LANG));
+  drawLangPick($("#lang"), LANG, setLang);
 }
-const LOCALE = () => LANG === "en" ? "en-GB" : "ru-RU";
-/* формы слов: ru – [1, 2–4, 5+], en – [1, много] */
-function plural(n, ru, en) {
-  if (LANG === "en") return n === 1 ? en[0] : en[1];
+const LOCALE = () => ({en: "en-GB", el: "el-GR", ru: "ru-RU"})[LANG];
+/* формы слов: ru – [1, 2–4, 5+], en/el – [1, много] (el – третьим аргументом, иначе английские) */
+function plural(n, ru, en, el) {
+  if (LANG === "el" && el) return n === 1 ? el[0] : el[1];
+  if (LANG !== "ru") return n === 1 ? en[0] : en[1];
   const m = n % 10, h = n % 100;
   return m === 1 && h !== 11 ? ru[0] : m >= 2 && m <= 4 && (h < 12 || h > 14) ? ru[1] : ru[2];
 }
@@ -144,7 +147,7 @@ const fmtDay = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString(LOCAL
    p = {days} или {from, to}; r – ответ сервера с фактическими from/to */
 /* тариф: лимиты и описание строками (пометка «– скоро» – для того, чего ещё нет) */
 function planFacts(p) {
-  const lines = [T("До {n} {w} одновременно", {n: p.offers, w: plural(p.offers, ["акции", "акций", "акций"], ["offer", "offers"])}),
+  const lines = [T("До {n} {w} одновременно", {n: p.offers, w: plural(p.offers, ["акции", "акций", "акций"], ["offer", "offers"], ["προσφορά", "προσφορές"])}),
     p.places ? T("Адресов: до {n}", {n: p.places}) : T("Адресов: без ограничений"), T("Аккаунтов: до {n}", {n: p.accounts}), ...p.features.map(f => T(f))];
   return lines.map(x => `<span class="lim">${esc(x)}</span>`).join("");
 }
@@ -173,12 +176,12 @@ function lineChart(pts, unit) {
   const px = pts.length > 1 ? i / (pts.length - 1) * 100 : 50, py = 100 - pts[i][1] / max * 100, v = pts[i][1];
   const dot = $(".ldot", plot), tip = $(".ltip", plot);
   dot.hidden = tip.hidden = false; dot.style.left = px + "%"; dot.style.top = py + "%";
-  tip.textContent = `${fmtDay(pts[i][0])}: ${v} ${LANG === "en" ? (v === 1 ? u1 : u2) : plural(v, [u1, u2, u5], [u1, u2])}`;
+  tip.textContent = `${fmtDay(pts[i][0])}: ${v} ${LANG !== "ru" ? (v === 1 ? u1 : u2) : plural(v, [u1, u2, u5], [u1, u2])}`;
   tip.style.left = Math.min(Math.max(px, 12), 88) + "%";
 }, {passive: true}));
 document.addEventListener("mouseout", e => { const p = e.target.closest && e.target.closest(".lplot"); if (p && !p.contains(e.relatedTarget)) { $(".ldot", p).hidden = $(".ltip", p).hidden = true; } });
 // «просмотр/просмотра/просмотров» для подсказки графика: unit(1), unit(2), unit(5)
-const viewWord = n => LANG === "en" ? (n === 1 ? "view" : "views") : n === 1 ? "просмотр" : n === 2 ? "просмотра" : "просмотров";
+const viewWord = n => LANG === "el" ? (n === 1 ? "προβολή" : "προβολές") : LANG === "en" ? (n === 1 ? "view" : "views") : n === 1 ? "просмотр" : n === 2 ? "просмотра" : "просмотров";
 /* «Откуда смотрят»: страны по числу просмотров (по IP в момент просмотра, адреса не хранятся). Источник стран – DB-IP (CC BY 4.0) */
 function geoBlock(geo, tag = "h3") {
   if (!geo || !geo.length) return `<section class="panel" style="margin-top:12px"><${tag}>${esc(T("Откуда смотрят"))}</${tag}>
@@ -188,6 +191,21 @@ function geoBlock(geo, tag = "h3") {
       <span>${g.cc === "??" ? esc(T("Не определено")) : `${flag(g.cc)} ${esc(countryName(g.cc))}`}</span>
       <span class="bar-wrap"><i style="width:${Math.round(g.n / top[0].n * 100)}%"></i></span><b>${g.n} <small class="muted">${Math.round(g.n / total * 100)}%</small></b></div>`).join("")}</div>
     <p class="muted small" style="margin:8px 0 0">${esc(T("Страна – по адресу в момент просмотра, сами адреса не хранятся. Данные о странах:"))} <a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP</a></p></section>`;
+}
+/* выбор языка: одна кнопка с флагом текущего языка, по нажатию – список (как на лендингах). onPick(lang) */
+const LFLAG = {
+  en: '<svg viewBox="0 0 60 30" aria-hidden="true"><clipPath id="lfu"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="lfv"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#lfu)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#lfv)" stroke="#C8102E" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></g></svg>',
+  el: '<svg viewBox="0 0 27 18" aria-hidden="true"><path fill="#0D5EAF" d="M0 0h27v18H0z"/><path stroke="#fff" stroke-width="2" d="M5 4h22M5 8h22M0 12h27M0 16h27"/><path fill="#0D5EAF" d="M0 0h10v10H0z"/><path stroke="#fff" stroke-width="2" d="M5 0v10M0 5h10"/></svg>',
+  ru: '<svg viewBox="0 0 9 6" aria-hidden="true"><path fill="#fff" d="M0 0h9v2H0z"/><path fill="#0039A6" d="M0 2h9v2H0z"/><path fill="#D52B1E" d="M0 4h9v2H0z"/></svg>',
+};
+function drawLangPick(box, cur, onPick) {
+  if (!box) return;
+  box.classList.add("lpick");
+  box.innerHTML = `<button type="button" class="lpick-cur" aria-haspopup="listbox" aria-expanded="false" title="${esc(T("Язык"))}">${LFLAG[cur]}<span>${cur.toUpperCase()}</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <div class="lpick-menu" role="listbox" hidden>${LANGS.map(([k, n]) => `<button type="button" role="option" data-pick="${k}" aria-selected="${k === cur}" class="${k === cur ? "on" : ""}">${LFLAG[k]}<span>${n}</span></button>`).join("")}</div>`;
+  const m = $(".lpick-menu", box);
+  $(".lpick-cur", box).onclick = e => { e.stopPropagation(); const open = m.hidden; $$(".lpick-menu").forEach(x => { x.hidden = true; }); m.hidden = !open; };
+  $$("[data-pick]", box).forEach(b => b.onclick = () => { m.hidden = true; onPick(b.dataset.pick); });
 }
 let PERIOD = {days: 30};  // последний выбранный период – переживает смену языка и перерисовку
 const periodQ = p => p.from ? `from=${p.from}&to=${p.to}` : `days=${p.days}`;
@@ -215,7 +233,7 @@ function stars(avg, cls = "") {
   const pct = Math.max(0, Math.min(100, (avg || 0) / 5 * 100));
   return `<span class="stars ${cls}" role="img" aria-label="${esc(T("{a} из 5", {a: fmtAvg(avg || 0)}))}"><span class="st-bg" aria-hidden="true">★★★★★</span><span class="st-fg" aria-hidden="true" style="width:${pct}%">★★★★★</span></span>`;
 }
-const reviewsWord = n => plural(n, ["отзыв", "отзыва", "отзывов"], ["review", "reviews"]);
+const reviewsWord = n => plural(n, ["отзыв", "отзыва", "отзывов"], ["review", "reviews"], ["κριτική", "κριτικές"]);
 /* куда вернуться после входа (например, к отзыву на странице бизнеса) */
 function rememberReturn() { NAV.ret = NAV.steps; try { sessionStorage.setItem("sb_after", location.hash); } catch { /* не страшно */ } }
 /* после входа или регистрации: вернуться к странице, с которой ушли на вход, убрав из истории сами формы входа */
@@ -346,7 +364,8 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#reload-btn").hidden = false;  // «Обновить» – всегда в шапке (в приложении на экране «Домой» другой нет)
   $("#reload-btn").onclick = e => { e.currentTarget.classList.add("spin"); hardReload(); };
   checkUpdate();
-  $$("#lang button").forEach(b => b.onclick = () => setLang(b.dataset.l));
+  document.addEventListener("click", e => { if (!e.target.closest(".lpick")) $$(".lpick-menu").forEach(m => { m.hidden = true; }); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") $$(".lpick-menu").forEach(m => { m.hidden = true; }); });
   $("#yr").textContent = new Date().getFullYear();
   setTheme(document.documentElement.dataset.theme);
   applyStatic();

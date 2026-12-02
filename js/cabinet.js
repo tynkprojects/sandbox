@@ -290,12 +290,16 @@ async function cabBilling(el, d, tries = 0) {
   const back = location.hash.replace(/\/paid$/, ""), justPaid = /\/paid$/.test(location.hash);
   const live = ["active", "trialing", "past_due"].includes(s.status);
   const st = PAY_ST[s.status] || ["", "Не оплачено"];
+  const asTeam = location.hash.match(/^#\/manage\/(\d+)/)?.[1];  // суперадмин в кабинете бизнеса — может сменить тариф здесь же
   const money = n => T("{n} €/мес", {n: n.toLocaleString(LANG)});
   el.innerHTML = `<section class="panel" style="max-width:760px"><h2>${esc(T("Оплата тарифа"))}</h2>
     ${s.enabled && s.test ? `<p class="note warn-note small"><b>${esc(T("Тестовый режим — деньги не списываются."))}</b> ${esc(T("Для проверки используйте карту 4242 4242 4242 4242, любой будущий срок и любой CVC."))}</p>` : ""}
     <div class="item" style="margin-top:12px"><div><b>${esc(T("Тариф «{p}»", {p: T(s.plan_name)}))}</b> <span class="muted">· ${esc(s.price ? money(s.price) : T("без оплаты"))}</span>
       ${s.price ? `<p class="small" style="margin:6px 0 0"><span class="pill ${st[0]}">${esc(T(st[1]))}</span>
         ${live && s.paid_until ? ` <span class="muted">${esc(T(s.status === "past_due" ? "Stripe повторит списание; обновите карту в «Управлять оплатой»" : "Следующее списание {d} — автоматически", {d: fmtDay(new Date(s.paid_until * 1000).toISOString().slice(0, 10))}))}</span>` : ""}</p>` : ""}</div></div>
+    ${asTeam ? `<form class="row team-plan" id="tplan" style="margin-top:12px"><label class="plan-sel">${esc(T("Тариф (меняет команда)"))}
+        <select class="sel sm" name="plan">${S.meta.plans.map(p => `<option value="${esc(p.key)}" ${p.key === s.plan ? "selected" : ""}>${esc(T(p.name))} — ${esc(p.price ? money(p.price) : T("без оплаты"))}</option>`).join("")}</select></label>
+        <button class="btn ghost sm">${esc(T("Сменить тариф"))}</button></form>` : ""}
     ${live && s.paid_plan && s.paid_plan !== s.plan ? `<p class="note small" style="margin-top:10px">${esc(T("Команда назначила другой тариф, а подписка оформлена на прежний. Напишите нам — поможем перейти без двойной оплаты."))}</p>` : ""}
     ${justPaid && !live ? `<p class="note small" style="margin-top:10px" id="bwait">${esc(T(tries < 10 ? "Оплата прошла — ждём подтверждение от Stripe, обычно несколько секунд…" : "Подтверждение от Stripe ещё не пришло. Обновите страницу через минуту; если статус не сменится — напишите в поддержку."))}</p>` : ""}
     ${!s.enabled ? `<p class="muted small" style="margin-top:10px">${esc(T("Оплата картой скоро появится. Пока тариф подключает команда Песочницы."))}</p>` : `
@@ -307,6 +311,15 @@ async function cabBilling(el, d, tries = 0) {
   const go2 = (path, btn) => busy(btn, async () => {
     try { location.href = (await api(path, {back})).url; } catch (x) { say($("#bm"), x.message); }
   });
+  if ($("#tplan")) $("#tplan").onsubmit = e => {
+    e.preventDefault();
+    const plan = e.target.plan.value;
+    if (plan === s.plan) return;
+    busy($("#tplan button"), async () => {
+      try { await put(`/api/admin/businesses/${asTeam}`, {plan}); toast(T("Тариф изменён — бизнес видит его на вкладке «Оплата»")); render(); }
+      catch (x) { say($("#bm"), x.message); }
+    });
+  };
   if ($("#bpay")) $("#bpay").onclick = e => go2("/api/cabinet/billing/checkout", e.target);
   if ($("#bportal")) $("#bportal").onclick = e => go2("/api/cabinet/billing/portal", e.target);
   if (justPaid && !live && tries < 10) setTimeout(() => { if (document.body.contains(el) && location.hash.endsWith("/paid")) cabBilling(el, d, tries + 1); }, 2000);

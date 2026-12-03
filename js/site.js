@@ -67,7 +67,7 @@ function itemsEditor(bi, withMeta) {
     const open = ED.item === `${bi}.${i}`;
     return `<div class="ed-it ${open ? "open" : ""}"><div class="ed-it-h" data-itm="${bi}.${i}"><span class="ed-thumb sm" ${x.image ? `style="background-image:url('${esc(fileUrl(x.image))}')"` : ""}></span>
       <b>${esc(locAny(x.name) || T("Новая позиция"))}</b><span class="muted small">${esc(locAny(x.meta))}</span><b class="ed-pr">${esc(locAny(x.price))}</b>${rowBtns(path, i, arr.length)}</div>
-      ${open ? `<div class="ed-it-b">${fImg(`${path}.${i}.image`, "Фото")}<div class="grid2">${fText(`${path}.${i}.name`, "Название")}${fText(`${path}.${i}.price`, "Цена", {ph: "€35"})}</div>
+      ${open ? `<div class="ed-it-b">${fImg(`${path}.${i}.image`, "Фото")}<div class="grid2">${fText(`${path}.${i}.name`, "Название")}${fText(`${path}.${i}.price`, "Цена", {ph: "€35", plain: true})}</div>
         ${withMeta ? fText(`${path}.${i}.meta`, "Длительность и условия", {ph: "60 min · from 4 guests"}) : ""}${fText(`${path}.${i}.text`, "Описание", {multi: true, rows: 2, max: 400})}</div>` : ""}</div>`;
   }).join("")}<button type="button" class="ed-add" data-additem="${bi}">+ ${esc(T("Добавить позицию"))}</button></div></div>`;
 }
@@ -107,7 +107,7 @@ function blockForm(b, i) {
 function heroForm() {
   return fImg("hero.image", "Фото первого экрана") + fText("hero.eyebrow", "Строка над заголовком", {ph: "Chocolate workshop · Pano Platres"}) + fText("hero.title", "Заголовок", {max: 120})
     + fText("hero.text", "Текст под заголовком", {multi: true, rows: 2, max: 300})
-    + `<div class="grid2">${fText("hero.price.label", "Цена: подпись", {ph: "60 minutes · from 4 guests"})}${fText("hero.price.value", "Цена", {ph: "€35"})}</div>`
+    + `<div class="grid2">${fText("hero.price.label", "Цена: подпись", {ph: "60 minutes · from 4 guests"})}${fText("hero.price.value", "Цена", {ph: "€35", plain: true})}</div>`
     + fText("hero.cta", "Текст главной кнопки (по умолчанию «Записаться»)", {ph: "Book now", max: 40})
     + `<div class="field ed-f"><span>${esc(T("Форма записи"))}</span><div class="row">
         <label class="ck inline"><input type="checkbox" data-bkf="date" ${(ED.page.booking || {}).date === false ? "" : "checked"}> <span>${esc(T("Спрашивать дату"))}</span></label>

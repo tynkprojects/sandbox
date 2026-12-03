@@ -287,12 +287,14 @@ function cabReviews(el, d) {
 function cabInvite(el, d) {
   const b = d.business, st = {pending: ["warn", "на проверке"], active: ["ok", "в каталоге"], blocked: ["bad", "заблокирован"]};
   el.innerHTML = `<section class="panel"><h2>${esc(T("Пригласите другие бизнесы"))}</h2><p class="lead">${esc(LANG !== "ru" && d.ref_text_en ? d.ref_text_en : d.ref_text)}</p>
-      <div class="copy" style="margin-top:14px"><input class="inp" id="rl" value="${esc(b.ref_link)}" readonly aria-label="${esc(T("Ваша ссылка"))}"><button class="btn" id="rc">${esc(T("Скопировать"))}</button></div>
+      ${b.ref_link ? `<div class="copy" style="margin-top:14px"><input class="inp" id="rl" value="${esc(b.ref_link)}" readonly aria-label="${esc(T("Ваша ссылка"))}"><button class="btn" id="rc">${esc(T("Скопировать"))}</button></div>
+      <p class="muted small" style="margin:8px 0 0">${esc(T("По ссылке откроется ваш сайт – живой пример – и предложение оставить заявку на такой же. Заявка приходит нам с пометкой, что её привели вы."))}</p>`
+      : `<p class="muted" style="margin:14px 0 0">${esc(T("Ссылка-приглашение ведёт на ваш сайт на selecta.my – она появится, когда сайт будет готов."))}</p>`}
       <p class="muted small" style="margin:8px 0 0">${esc(T("Ваш код:"))} <b>${esc(b.ref_code)}</b></p></section>
     <section class="panel"><h2>${esc(T("Присоединились по вашей ссылке: {n}", {n: d.invited.length}))}</h2>
       <div class="list" style="margin-top:12px">${d.invited.map(x => `<div class="item"><div><b>${esc(x.name)}</b><p class="muted small">${esc(fmtDate(x.created))}</p></div>
-        <span class="pill ${st[x.status][0]}">${esc(T(st[x.status][1]))}</span></div>`).join("") || `<p class="muted" style="margin:0">${esc(T("Пока никого – отправьте ссылку знакомым владельцам приложений."))}</p>`}</div></section>`;
-  $("#rc").onclick = () => copy(b.ref_link, $("#rl"));
+        <span class="pill ${st[x.status][0]}">${esc(T(st[x.status][1]))}</span></div>`).join("") || `<p class="muted" style="margin:0">${esc(T("Пока никого – отправьте ссылку знакомым владельцам бизнесов."))}</p>`}</div></section>`;
+  if ($("#rc")) $("#rc").onclick = () => copy(b.ref_link, $("#rl"));
 }
 
 function cabAccount(el) {

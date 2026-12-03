@@ -1,5 +1,8 @@
 /* Английский словарь Песочницы: ключ – русский текст из кода. Проверка полноты: tools/i18n.py */
 window.EN = {
+"По ссылке откроется ваш сайт – живой пример – и предложение оставить заявку на такой же. Заявка приходит нам с пометкой, что её привели вы.": "The link opens your site – a live example – with an offer to request one like it. The request reaches us marked as referred by you.",
+"Ссылка-приглашение ведёт на ваш сайт на selecta.my – она появится, когда сайт будет готов.": "The invitation link leads to your site on selecta.my – it will appear once your site is ready.",
+"Пока никого – отправьте ссылку знакомым владельцам бизнесов.": "No one yet – send the link to business owners you know.",
 "Вход по коду из письма": "Sign-in code by email",
 "Для владельцев бизнесов": "For business owners",
 "Для суперадминов": "For super admins",

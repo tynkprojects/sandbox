@@ -437,6 +437,7 @@ async function cabStats(el, d, p = PERIOD) {
           <p class="muted small" style="margin:0">${esc(T("Оценено заявок: {a} из {b}. Считаем по ценам с вашего сайта: позиция × число гостей, если цена за человека. Это примерная сумма, а не оплата.", {a: val.valued, b: val.valued + val.unvalued}))}</p>`
           : `<p class="muted small">${esc(T("Пока заявок нет. Когда клиенты запишутся через сайт, здесь будет примерная сумма их заказов."))}</p>`}</section>
     </div>
+    ${partnersPanel(st.partners)}
     <section class="panel" style="margin-top:12px"><h3>${esc(T("Откуда пришли"))}</h3>${bars(dm.src, SRC_NAMES, dimTotal)}
       ${b_links(d)}</section>
     ${geoBlock(st.geo)}
@@ -459,6 +460,27 @@ async function cabStats(el, d, p = PERIOD) {
       <div class="hbars">${STAT_KINDS.map(([key, label]) => `<div class="hb"><span>${esc(T(label))}</span><span class="bar-wrap"><i style="width:${clicks ? Math.round(t[key] / Math.max(...STAT_KINDS.map(([x]) => t[x])) * 100) : 0}%"></i></span><b>${t[key]}</b></div>`).join("")}</div></section>`;
   periodWire(el, p, np => cabStats(el, d, np));
   $$(".src-copy", el).forEach(x => x.onclick = () => copy(x.dataset.u));
+}
+// партнёрская сеть (03.12): куда ушли с вашего сайта и что сделали у партнёров; кто пришёл к вам с чьих сайтов и что сделал
+// «Заявки: 1» – без склонений, верно при любом числе
+const P_ACTS = [["offer", "Открыли акцию"], ["booking", "Заявки"], ["call", "Звонки"], ["map", "Маршрут"], ["app", "Скачали приложение"], ["other", "Другое"]];
+const pActs = a => P_ACTS.filter(([g]) => a[g]).map(([g, n]) => `${esc(T(n))}: ${a[g] === "<3" ? esc(T("меньше 3")) : a[g]}`).join(" · ");
+function partnersPanel(pr) {
+  if (!pr) return "";
+  const o = pr.out, i = pr.in, k = (n, label) => `<div class="kpi"><b>${n === "<3" ? esc(T("меньше 3")) : n}</b><small>${esc(T(label))}</small></div>`;
+  const rows = (list, num, numLabel) => list.length ? `<div class="list p-rows">${list.map(x => `<div class="item"><div><b>${esc(x.name)}</b>
+      <p class="muted small" style="margin:2px 0 0">${pActs(x.acts) || esc(T("пока без действий"))}</p></div><span class="p-num"><small class="muted">${esc(T(numLabel))}:</small> <b>${x[num]}</b></span></div>`).join("")}</div>` : "";
+  return `<section class="panel" style="margin-top:12px"><h3>${esc(T("Партнёры"))}</h3>
+    <p class="muted small" style="margin:0 0 10px">${esc(T("Акции партнёров на вашем сайте и ваши акции на их сайтах: сколько людей перешли и что сделали."))}</p>
+    <div class="st-grid">
+      <div><h4>${esc(T("С вашего сайта – к партнёрам"))}</h4>
+        <div class="kpis mini p-kpis">${k(o.shown, "показов акций партнёров")}${k(o.click, "переходов к партнёрам")}${k(o.acts.booking || 0, "заявок у партнёров")}</div>
+        ${rows(o.rows, "click", "Переходы") || `<p class="muted small">${esc(T("Пока никто не переходил. Акции партнёров появятся на вашем сайте автоматически."))}</p>`}</div>
+      <div><h4>${esc(T("К вам – от партнёров"))}</h4>
+        <div class="kpis mini p-kpis">${k(i.view, "пришли с сайтов партнёров")}${k(i.acts.booking || 0, "заявок от них")}${k(i.acts.call || 0, "звонков от них")}</div>
+        ${rows(i.rows, "view", "Пришли") || `<p class="muted small">${esc(T("Пока никто не пришёл. Ваши акции показываются на сайтах партнёров – добавьте акцию, если её нет."))}</p>`}</div>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">${esc(T("Действия у партнёров меньше трёх показываем как «меньше 3» – чтобы нельзя было узнать конкретного человека."))}</p></section>`;
 }
 // ссылки с меткой: чтобы в «Откуда пришли» было видно Instagram, QR-код и т.п. даже там, где браузер не сообщает, откуда переход
 function b_links(d) {

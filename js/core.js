@@ -289,6 +289,21 @@ function drawMe() {
   // на телефоне подпись прячется – остаётся квадратная иконка (шапка в одну строку)
   const [href, label] = me.role === "owner" ? ["#/admin", T("Админка")] : me.role === "customer" ? ["#/me", T("Мой профиль")] : ["#/cabinet", T("Мой кабинет")];
   box.innerHTML = `<a class="btn sm me-btn" href="${href}" title="${esc(label)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="me-lbl">${esc(label)}</span></a>`;
+  // под каким аккаунтом вы сейчас: буква и почта, по нажатию – меню (почта, роль, аккаунт, выйти)
+  $("#logout-btn").hidden = true;
+  const role = {owner: "Суперадмин", business: "Владелец бизнеса", customer: "Покупатель"}[me.role] || "";
+  const acct = document.createElement("div"); acct.className = "acct";
+  acct.innerHTML = `<button type="button" class="acct-btn" aria-haspopup="menu" aria-expanded="false" title="${esc(me.email)}"><span class="acct-av">${esc((me.name || me.email || "?").trim()[0].toUpperCase())}</span><span class="acct-mail">${esc(me.email)}</span></button>
+    <div class="acct-menu" role="menu" hidden><div class="acct-who"><b>${esc(me.name || "")}</b><span>${esc(me.email)}</span>${role ? `<i>${esc(T(role))}${me.business ? " · " + esc(me.business.name) : ""}</i>` : ""}</div>
+      ${me.role !== "owner" ? `<a role="menuitem" href="${me.role === "customer" ? "#/me" : "#/cabinet/account"}">${esc(T("Аккаунт"))}</a>` : ""}<button type="button" role="menuitem" class="acct-out">${esc(T("Выйти"))}</button></div>`;
+  box.append(acct);
+  const btn = $(".acct-btn", acct), menu = $(".acct-menu", acct);
+  const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); };
+  menu.onclick = e => { if (e.target.closest("a")) close(); };
+  $(".acct-out", acct).onclick = async () => { close(); await api("/api/auth/logout", {}); toast(T("Вы вышли")); go("#/", true); };
+  if (!drawMe.wired) { drawMe.wired = true; document.addEventListener("click", e => { const m = $(".acct-menu"); if (m && !m.hidden && !e.target.closest(".acct")) { m.hidden = true; $(".acct-btn").setAttribute("aria-expanded", "false"); } });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { const m = $(".acct-menu"); if (m) m.hidden = true; } }); }
 }
 
 function supportModal(prefill) {

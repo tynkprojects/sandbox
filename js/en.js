@@ -1,5 +1,8 @@
 /* Английский словарь Песочницы: ключ – русский текст из кода. Проверка полноты: tools/i18n.py */
 window.EN = {
+"Суперадмин": "Super admin",
+"Владелец бизнеса": "Business owner",
+"Покупатель": "Customer",
 "Правила генератора": "Generator rules",
 "включено: {n}": "on: {n}",
 "Уроки из проверок: включённые правила получает каждая следующая генерация. Пишите коротко и конкретно, лучше по-английски.": "Lessons from reviews: every next generation receives the rules that are on. Keep them short and specific, preferably in English.",

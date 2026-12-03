@@ -13,13 +13,13 @@ ROUTES.admin = async (view, [tab, sub, sub2]) => {
   const ov = await api("/api/admin/overview");
   view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(T("Админка Песочницы"))}</h1><p class="lead">${esc(T("Все участники, акции и обращения"))} · ${esc(me.email)}</p></div>
       <button class="btn ghost sm" id="out">${esc(T("Выйти"))}</button></section>
-    ${tabs("admin", [["overview", T("Обзор")], ["applications", T("Запросы"), ov.applications_new, ov.counts.applications], ["businesses", T("Бизнесы"), ov.businesses.pending, ov.counts.businesses],
+    ${tabs("admin", [["overview", T("Обзор")], ["applications", T("Запросы"), ov.applications_new, ov.counts.applications], ["businesses", T("Бизнесы"), ov.businesses.pending, ov.counts.businesses], ["sites", T("Сайты"), ov.sites_review, ov.counts.sites],
       ["offers", T("Акции"), 0, ov.counts.offers], ["bookings", T("Записи"), 0, ov.counts.bookings], ["reviews", T("Отзывы"), 0, ov.counts.reviews],
       ["referrals", T("Приглашения"), 0, ov.counts.referrals], ["support", T("Обращения"), ov.support_open, ov.counts.support], ["plans", T("Тарифы"), 0, S.meta.plans.length], ["stats", T("Аналитика")], ["settings", T("Настройки")]], tab)}
     <div id="tab"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
   $("#out").onclick = async () => { await api("/api/auth/logout", {}); go("#/"); };
   const fn = {overview: admOverview, applications: admApplications, businesses: admBusinesses, offers: admOffers, bookings: admBookings, reviews: admReviews, referrals: admReferrals,
-    support: admSupport, plans: admPlans, stats: admStats, settings: admSettings}[tab] || admOverview;
+    support: admSupport, plans: admPlans, stats: admStats, settings: admSettings, sites: admSites}[tab] || admOverview;
   await fn($("#tab"), ov);
 };
 
@@ -321,6 +321,7 @@ async function admPlans(el) {
       <label class="field"><span>${esc(T("Видимых акций"))}</span><input class="inp" name="offers" type="number" min="0" max="50" value="${p.offers ?? 1}"></label>
       <label class="field"><span>${esc(T("Адресов"))}</span><input class="inp" name="places" type="number" min="0" max="20" value="${p.places ?? 1}"><small>${esc(T("0 – без ограничений"))}</small></label>
       <label class="field"><span>${esc(T("Аккаунтов в кабинете"))}</span><input class="inp" name="accounts" type="number" min="1" max="50" value="${p.accounts ?? 1}"><small>${esc(T("вместе с основным"))}</small></label>
+      <label class="field"><span>${esc(T("Генераций сайта в месяц"))}</span><input class="inp" name="sites" type="number" min="0" max="50" value="${p.sites ?? 2}"><small>${esc(T("создание и пересоздание в мастере «Мой сайт»"))}</small></label>
       <label class="field"><span>${esc(T("Место в каталоге"))}</span><input class="inp" name="rank" type="number" min="0" max="100" value="${p.rank ?? 0}"><small>${esc(T("больше – выше"))}</small></label>
       <label class="field"><span>${esc(T("Порядок в списке"))}</span><input class="inp" name="pos" type="number" min="0" max="1000" value="${p.pos ?? d.items.length}"></label>
     </div>
@@ -398,3 +399,35 @@ async function admStats(el, ov, p = PERIOD, sort = "views", osort = "impr") {
   $$("#ot th", el).forEach(x => x.onclick = () => admStats(el, ov, p, sort, x.dataset.c));
 }
 const STAT_KINDS_ADMIN = [["call", "Позвонить"], ["site", "Сайт"], ["pay", "Оплатить"], ["ios", "App Store"], ["android", "Google Play"], ["map", "Открыть на карте"], ["email", "Почта"]];
+
+/* сайты из мастера «Мой сайт»: проверка командой перед первой публикацией (бета) */
+const SITE_ST = {review: ["warn", "На проверке"], generating: ["", "Создаётся"], rejected: ["bad", "Отклонён"], live: ["ok", "Опубликован"], "": ["", "Нет сайта"]};
+async function admSites(el) {
+  const d = await api("/api/admin/sites");
+  const src = s => [s.website && ["Сайт", s.website], s.ios && ["App Store", s.ios], s.android && ["Google Play", s.android], s.instagram && ["Instagram", s.instagram],
+    s.facebook && ["Facebook", s.facebook], s.tiktok && ["TikTok", s.tiktok]].filter(Boolean);
+  el.innerHTML = d.items.length ? `<div class="list">${d.items.map(x => `<div class="item site-rev" data-id="${x.id}"><div style="min-width:0">
+      <b>${esc(x.name)}</b> <span class="pill ${SITE_ST[x.state][0]}">${esc(T(SITE_ST[x.state][1]))}</span>
+      <p class="muted small">${x.subdomain ? esc(x.subdomain + ".selecta.my") : ""}${x.updated ? " · " + esc(fmtDate(x.updated)) : ""}${x.tokens ? " · " + esc(T("токенов: {n}", {n: x.tokens.toLocaleString(LANG)})) : ""}</p>
+      ${src(x.src).length ? `<p class="small">${src(x.src).map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(" · ")}${x.src.files && x.src.files.length ? " · " + esc(T("файлов: {n}", {n: x.src.files.length})) : ""}</p>` : ""}
+      ${x.src.about ? `<p class="small muted" style="white-space:pre-line">${esc(x.src.about.slice(0, 400))}</p>` : ""}
+      ${x.check.length ? `<details class="small"><summary>${esc(T("Что проверить глазами"))} (${x.check.length})</summary><ul>${x.check.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : ""}
+      ${x.state === "rejected" && x.note ? `<p class="small"><b>${esc(T("Причина:"))}</b> ${esc(x.note)}</p>` : ""}
+      ${x.state === "review" ? `<div class="row" style="margin-top:8px">${x.preview ? `<a class="btn ghost sm" href="${esc(x.preview)}" target="_blank" rel="noopener">${esc(T("Открыть черновик"))} ↗</a>` : ""}
+        <button class="btn sm" data-ok>${esc(T("Одобрить и опубликовать"))}</button><button class="btn danger sm" data-no>${esc(T("Отклонить"))}</button></div>
+        <form class="rej" hidden><textarea class="ta" name="note" maxlength="800" placeholder="${esc(T("Что поправить – это увидит владелец"))}"></textarea>
+          <div class="row"><button class="btn danger sm">${esc(T("Отклонить с этой причиной"))}</button></div></form>` : x.url ? `<a class="btn ghost sm" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(T("Открыть сайт"))} ↗</a>` : ""}
+    </div></div>`).join("")}</div>` : `<div class="empty"><h3>${esc(T("Пока нет сайтов из мастера"))}</h3><p>${esc(T("Когда бизнес создаст сайт во вкладке «Мой сайт», он появится здесь на проверку."))}</p></div>`;
+  el.onclick = async e => {
+    const it = e.target.closest(".site-rev"); if (!it) return;
+    if (e.target.closest("[data-ok]")) {
+      if (!confirm(T("Опубликовать сайт? Он откроется для всех, владелец получит письмо."))) return;
+      try { await api(`/api/admin/sites/${it.dataset.id}/approve`, {}); toast(T("Опубликовано")); admSites(el); } catch (x) { toast(T(x.message)); }
+    }
+    if (e.target.closest("[data-no]")) { const f = $(".rej", it); f.hidden = !f.hidden; if (!f.hidden) f.note.focus(); }
+  };
+  el.onsubmit = async e => {
+    e.preventDefault(); const it = e.target.closest(".site-rev");
+    try { await api(`/api/admin/sites/${it.dataset.id}/reject`, {note: e.target.note.value}); toast(T("Отклонено – владелец получил письмо")); admSites(el); } catch (x) { toast(T(x.message)); }
+  };
+}

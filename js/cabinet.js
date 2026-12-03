@@ -31,15 +31,17 @@ ROUTES.cabinet = async (view, [tab], asId) => {
     team: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", billing: "M2 6h20v12H2zM2 10h20",
     invite: "M4 12v8h16v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z", account: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"};
   const items = b.suspended && !asId ? [["billing", "Тариф и оплата"]]
-    : [...(b.landing_url ? [["site", "Мой сайт"]] : []), ["bookings", "Заявки", fresh], ["offers", "Акции и скидки"], ["stats", "Статистика"], ["reviews", "Отзывы"], "-",
-       ["card", b.landing_url ? "Контакты и карточка" : "Карточка"], ["team", "Команда"], ["billing", "Тариф и оплата"], ["invite", "Приглашения"], ...(asId ? [] : [["account", "Аккаунт"]])];
-  const nav = items.map(it => it === "-" ? `<span class="cn-sep"></span>` : `<a href="#/${base}/${it[0]}" class="${it[0] === tab ? "on" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[it[0]]}"/></svg><span>${esc(T(it[1]))}</span>${it[2] ? `<i class="n">${it[2]}</i>` : ""}</a>`).join("");
+    : [["site", "Мой сайт"], ["bookings", "Заявки", fresh], ["offers", "Акции и скидки"], ["stats", "Статистика"], ["reviews", "Отзывы"], "-",
+       ["card", b.landing_url ? "Контакты и карточка" : "Карточка"], ["team", "Команда"], ["billing", "Тариф и оплата"], ["invite", "Приглашения", 0, !b.ref_link], ...(asId ? [] : [["account", "Аккаунт"]])];
+  const nav = items.map(it => it === "-" ? `<span class="cn-sep"></span>` : `<a href="#/${base}/${it[0]}" class="${it[0] === tab ? "on" : ""}${it[3] ? " locked" : ""}"${it[3] ? ` title="${esc(T("Появятся после публикации сайта"))}"` : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[it[0]]}"/></svg><span>${esc(T(it[1]))}</span>${it[3] ? `<i class="lock" aria-hidden="true">🔒</i>` : ""}${it[2] ? `<i class="n">${it[2]}</i>` : ""}</a>`).join("");
   const site = b.landing_url ? b.landing_url.replace("https://", "") : "";
   view.innerHTML = `${backBar(asId ? "#/admin/businesses" : "#/")}${asId ? `<p class="note manage-note">${esc(T("Вы в кабинете «{b}» как команда Песочницы. Все изменения запишутся в его историю от вашего имени.", {b: b.name}))}
       <a href="#/admin/businesses">${esc(T("← В Админку"))}</a></p>` : ""}
     <div class="cab"><header class="cab-top">${logoHtml(b, "cab-logo")}<div class="cab-id"><b>${esc(b.name)}</b>
         <span class="muted small">${site ? esc(site) : esc(T("Кабинет бизнеса"))}${plan ? ` · ${esc(T("Тариф «{p}»", {p: T(plan.name)}))}` : ""}</span></div>
-        ${b.landing_url ? `<span class="pill ${b.landing_draft ? "warn" : "ok"} cab-st">${esc(T(b.landing_draft ? "Есть неопубликованные правки" : "Сайт опубликован"))}</span>` : ""}
+        ${b.landing_url ? `<span class="pill ${b.landing_draft ? "warn" : "ok"} cab-st">${esc(T(b.landing_draft ? "Есть неопубликованные правки" : "Сайт опубликован"))}</span>`
+          : b.site_state === "review" ? `<span class="pill warn">${esc(T("Сайт на проверке"))}</span>` : b.site_state === "rejected" ? `<span class="pill bad">${esc(T("Сайт нужно поправить"))}</span>`
+          : b.site_state === "generating" ? `<span class="pill">${esc(T("Сайт создаётся"))}</span>` : ""}
         <span class="cab-sp"></span>
         ${b.landing_url ? `<a class="btn sm" href="${esc(b.landing_url)}" target="_blank" rel="noopener">${esc(T("Открыть мой сайт"))} ↗</a>
           <button type="button" class="btn ghost sm" id="cabshare">${esc(T("Поделиться"))}</button>` : `<a class="btn ghost sm" href="#/b/${encodeURIComponent(b.slug)}">${esc(T("Моя страница"))}</a>`}</header>
@@ -289,7 +291,8 @@ function cabInvite(el, d) {
   el.innerHTML = `<section class="panel"><h2>${esc(T("Пригласите другие бизнесы"))}</h2><p class="lead">${esc(LANG !== "ru" && d.ref_text_en ? d.ref_text_en : d.ref_text)}</p>
       ${b.ref_link ? `<div class="copy" style="margin-top:14px"><input class="inp" id="rl" value="${esc(b.ref_link)}" readonly aria-label="${esc(T("Ваша ссылка"))}"><button class="btn" id="rc">${esc(T("Скопировать"))}</button></div>
       <p class="muted small" style="margin:8px 0 0">${esc(T("По ссылке откроется ваш сайт – живой пример – и предложение оставить заявку на такой же. Заявка приходит нам с пометкой, что её привели вы."))}</p>`
-      : `<p class="muted" style="margin:14px 0 0">${esc(T("Ссылка-приглашение ведёт на ваш сайт на selecta.my – она появится, когда сайт будет готов."))}</p>`}
+      : `<p class="muted" style="margin:14px 0 8px">${esc(T("Приглашения откроются, когда ваш сайт будет опубликован: ссылка ведёт на него как на живой пример."))}</p>
+        <a class="btn sm" href="#/cabinet/site">${esc(T("Создать сайт"))} →</a>`}
       <p class="muted small" style="margin:8px 0 0">${esc(T("Ваш код:"))} <b>${esc(b.ref_code)}</b></p></section>
     <section class="panel"><h2>${esc(T("Присоединились по вашей ссылке: {n}", {n: d.invited.length}))}</h2>
       <div class="list" style="margin-top:12px">${d.invited.map(x => `<div class="item"><div><b>${esc(x.name)}</b><p class="muted small">${esc(fmtDate(x.created))}</p></div>

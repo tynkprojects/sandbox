@@ -145,7 +145,8 @@ function edList() {
 function edStatus() {
   const s = $("#edst"); if (!s) return;
   s.className = "ed-st " + (ED.saving ? "" : ED.hasDraft ? "warn" : "ok");
-  s.textContent = T(ED.saving || ED.dirty ? "Сохраняем черновик…" : ED.hasDraft ? "Есть неопубликованные изменения – клиенты их ещё не видят" : "Всё опубликовано");
+  s.textContent = T(ED.saving || ED.dirty ? "Сохраняем черновик…" : ED.state && ED.state !== "live" ? "Черновик – откроется для всех после проверки командой"
+    : ED.hasDraft ? "Есть неопубликованные изменения – клиенты их ещё не видят" : "Всё опубликовано");
   $("#edpub").disabled = !ED.hasDraft || ED.saving || ED.dirty; $("#eddis").disabled = !ED.hasDraft || ED.saving;
   const pill = $(".cab-st"); if (pill) { pill.className = `pill ${ED.hasDraft ? "warn" : "ok"} cab-st`; pill.textContent = T(ED.hasDraft ? "Есть неопубликованные правки" : "Сайт опубликован"); }
 }
@@ -188,18 +189,17 @@ async function upload(file) {
 
 async function cabSite(el, d) {
   const b = d.business;
+  const st = await api("/api/cabinet/site");
+  if (st.state === "generating") return wzProgress(el, d);
   const r = await api("/api/cabinet/landing");
-  if (!r.subdomain) {
-    el.innerHTML = `<section class="panel" style="max-width:720px"><h2>${esc(T("Мой сайт"))}</h2><p class="lead small">${esc(T("Свой сайт-приложение на адресе НАЗВАНИЕ.selecta.my подключает команда Песочницы. Напишите нам в «Поддержку» – включим и поможем наполнить."))}</p></section>`;
-    return;
-  }
-  ED.page = r.page || defaultPage(b); ED.hasDraft = r.has_draft || !r.page;
+  if (WZ.force || (!st.state && !r.page)) { WZ.force = false; return cabWizard(el, d, st); }  // сайта ещё нет – мастер
+  ED.page = r.page || defaultPage(b); ED.hasDraft = r.has_draft || !r.page; ED.state = st.state;
   (ED.page.blocks || []).forEach(x => { if (!x.id) x.id = uid(x.type); }); ED.open = null; ED.item = null; ED.dirty = false;
   const pv = await api("/api/cabinet/landing/preview");
   ED.url = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? `http://127.0.0.1:8099/?preview=${encodeURIComponent(pv.token)}` : pv.url;
   ED.origin = new URL(ED.url).origin;
   el.innerHTML = `<div class="ed">
-    <div class="ed-left"><div class="ed-top"><div><h2>${esc(T("Мой сайт"))}</h2><p class="muted small">${esc(r.landing_url.replace("https://", ""))} · ${esc(T("блоки идут на сайте в этом порядке – перетаскивайте, включайте и выключайте"))}</p></div>
+    <div class="ed-left">${siteBanner(st)}<div class="ed-top"><div><h2>${esc(T("Мой сайт"))}</h2><p class="muted small">${esc(r.landing_url.replace("https://", ""))} · ${esc(T("блоки идут на сайте в этом порядке – перетаскивайте, включайте и выключайте"))}</p></div>
       <div class="ed-lp" title="${esc(T("Язык, на котором вы сейчас пишете тексты"))}"><span class="muted small">${esc(T("Тексты на языке"))}</span><div id="edlang"></div></div></div>
       <div id="edlist" class="ed-list-wrap"></div></div>
     <aside class="ed-right"><div class="ed-pubbar"><span class="ed-st" id="edst"></span>
@@ -250,9 +250,164 @@ async function cabSite(el, d) {
   const pickEdLang = l => { ED.lang = l; drawLangPick($("#edlang"), ED.lang, pickEdLang); edList();
     try { ED.frame.contentWindow.postMessage({type: "lang", lang: ED.lang}, ED.origin); } catch { /* */ } };
   drawLangPick($("#edlang"), ED.lang, pickEdLang);
+  if (st.state !== "live") { $("#edpub").hidden = true; $("#eddis").hidden = true; }  // до одобрения публикует команда
+  if ($("#wzregen")) $("#wzregen").onclick = () => { if (ED.dirty) edSave(); WZ.force = true; WZ.step = 1; cabSite(el, d); };
+  if ($("#wzresub")) $("#wzresub").onclick = async e => { if (ED.dirty) await edSave();
+    await busy(e.target, async () => { try { await api("/api/cabinet/site/resubmit", {}); toast(T("Отправили на проверку")); cabSite(el, d); } catch (x) { toast(T(x.message)); } }); };
   $("#edpub").onclick = async e => { if (ED.dirty) await edSave(); await busy(e.target, async () => { await api("/api/cabinet/landing/publish", {}); ED.hasDraft = false; edStatus(); toast(T("Опубликовано – клиенты видят новую версию")); }); };
   $("#eddis").onclick = async () => { if (!confirm(T("Отменить все неопубликованные изменения? Сайт останется как сейчас у клиентов."))) return;
     await api("/api/cabinet/landing/discard", {}); clearTimeout(ED.timer); const r2 = await api("/api/cabinet/landing"); ED.page = r2.page || defaultPage(b); ED.hasDraft = r2.has_draft; ED.dirty = false; edList(); edStatus(); edReload(); };
   // не потерять несохранённое при уходе со страницы
   addEventListener("beforeunload", e => { if (ED.dirty) { edSave(); e.preventDefault(); } }, {once: true});
+}
+
+/* ─── мастер «Мой сайт»: источники → настройки → создание (прогресс) ─── */
+const WZ = {step: 1, s: null, form: {}, timer: 0};
+const WZ_STAGES = {read: "Читаем сайт и страницы в сторах", photos: "Собираем фото и логотип", write: "Пишем тексты по вашим данным",
+  translate: "Переводим на греческий и русский", check: "Проверяем: факты только из ваших источников, без шаблонных фраз", build: "Собираем страницу и окно «установить на телефон»"};
+const WZ_ACTIONS = [["book", "Записаться"], ["call", "Позвонить"], ["route", "Маршрут"], ["app", "Скачать приложение"], ["buy", "Купить онлайн"]];
+const WZ_STYLES = [["logo", "Как логотип", "linear-gradient(135deg,#86BBEA,#4B4FC9)"], ["dark", "Тёмный", "linear-gradient(135deg,#1c1c1e,#3a3a44)"], ["warm", "Тёплый", "linear-gradient(135deg,#5a3a22,#E9C79A)"]];
+
+function wzSteps(n) {
+  return `<div class="wz-steps">${["Источники", "Настройки", "Создание"].map((x, i) => `<b class="${i + 1 < n ? "done" : i + 1 === n ? "on" : ""}">${i + 1 < n ? "✓" : i + 1} ${esc(T(x))}</b>`).join("")}</div>`;
+}
+function wzLimit(s) {
+  const left = s.limit.max - s.limit.used;
+  return `<span class="muted small">${esc(T("Генераций в этом месяце: {u} из {m}", {u: left, m: s.limit.max}))}</span>`;
+}
+
+async function cabWizard(el, d, s) {
+  const b = d.business, src = s.src || {}, st = src.settings || {};
+  WZ.s = s;
+  WZ.form = {website: src.website || s.card.website || "", ios: src.ios || s.card.ios || "", android: src.android || s.card.android || "",
+    instagram: src.instagram || "", facebook: src.facebook || src.tiktok || "", about: src.about || "", files: src.files || [],
+    action: st.action || (src.ios || s.card.ios || s.card.android ? "app" : "book"), style: st.style || "logo", subdomain: s.subdomain || s.suggest, buy_url: st.buy_url || "", ...WZ.keep};
+  WZ.keep = null;
+  if (s.limit.used >= s.limit.max) {
+    el.innerHTML = `<section class="panel" style="max-width:720px"><h2>${esc(T("Генерации на этот месяц закончились"))}</h2>
+      <p class="lead small">${esc(T("Сайт можно поправить в редакторе. Новые генерации появятся с 1-го числа – или перейдите на тариф выше во вкладке «Тариф и оплата»."))}</p></section>`;
+    return;
+  }
+  (WZ.step === 2 ? wzStep2 : wzStep1)(el, d);
+}
+
+function wzStep1(el, d) {
+  const f = WZ.form, s = WZ.s;
+  const inp = (k, label, ph, ic, color) => `<label class="field"><span>${esc(T(label))}</span><div class="wz-inp"><span class="wz-ic" style="background:${color}">${ic}</span>
+    <input class="inp" name="${k}" value="${esc(f[k])}" placeholder="${esc(ph)}" inputmode="url" autocomplete="off"></div></label>`;
+  el.innerHTML = `<section class="panel wz">
+    <div><h2>${esc(T("Создадим сайт-приложение для «{b}»", {b: d.business.name}))}</h2>
+      <p class="lead small">${esc(T("Дайте ссылки, которые у вас уже есть, – соберём из них сайт на {d}. Чем больше источников, тем точнее результат.", {d: s.domain}))}</p></div>
+    ${wzSteps(1)}
+    <form id="wz1" class="form wz-form">
+      ${inp("website", "Ваш сайт", "https://…", "🌐", "#60657F")}
+      <div class="wz-two">${inp("ios", "App Store", "apps.apple.com/…", "", "#111")}${inp("android", "Google Play", "play.google.com/…", "▶", "#34A853")}</div>
+      <div class="wz-two">${inp("instagram", "Instagram", "instagram.com/…", "◎", "#E1306C")}${inp("facebook", "Facebook или TikTok", T("необязательно"), "f", "#1877F2")}</div>
+      <label class="field"><span>${esc(T("Пара слов о вас своими словами"))} <small class="muted">(${esc(T("необязательно"))})</small></span>
+        <textarea class="ta" name="about" maxlength="3000" placeholder="${esc(T("Что вы делаете, для кого, чем отличаетесь, цены, часы работы…"))}">${esc(f.about)}</textarea></label>
+      <div class="wz-drop" id="wzdrop"><p>${esc(T("Перетащите фото, меню или прайс (JPG, PNG, WebP, PDF) – или"))} <label class="wz-pick">${esc(T("выберите файлы"))}<input type="file" id="wzfile" multiple accept="image/jpeg,image/png,image/webp,application/pdf" hidden></label></p>
+        <div class="wz-thumbs" id="wzthumbs"></div></div>
+      <p class="note small">${esc(T("Instagram не даёт роботам читать профиль – если он важен, вставьте описание выше и загрузите 3–6 фото."))}</p>
+      <p class="msg" id="wzm"></p>
+      <div class="wz-bar">${wzLimit(s)}<button class="btn">${esc(T("Дальше"))} →</button></div></form></section>`;
+  const thumbs = () => { $("#wzthumbs").innerHTML = f.files.map(n => `<span class="wz-th">${/\.pdf$/.test(n) ? `<i>PDF</i>` : `<img src="${esc(API + "/files/" + n)}" alt="">`}<button type="button" data-rm="${esc(n)}" aria-label="${esc(T("Убрать"))}">×</button></span>`).join(""); };
+  thumbs();
+  const sendFiles = async list => {
+    for (const file of list) {
+      try {
+        const blob = /^image\/(jpeg|png|webp)$/.test(file.type) ? await shrink(file, 2000) : file;
+        const j = await api("/api/cabinet/site/file", blob);
+        f.files.push(j.name); thumbs();
+      } catch (x) { $("#wzm").textContent = T(x.message); }
+    }
+  };
+  $("#wzfile").onchange = e => sendFiles([...e.target.files]);
+  const dz = $("#wzdrop");
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add("over"); };
+  dz.ondragleave = () => dz.classList.remove("over");
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); sendFiles([...e.dataTransfer.files]); };
+  $("#wzthumbs").onclick = async e => { const x = e.target.closest("[data-rm]"); if (!x) return; const r = await api("/api/cabinet/site/file/remove", {name: x.dataset.rm}); f.files = r.files; thumbs(); };
+  $("#wz1").onsubmit = e => {
+    e.preventDefault();
+    Object.assign(f, Object.fromEntries(new FormData(e.target)));
+    if (!(f.website || f.ios || f.android || f.about.trim().length >= 60 || f.files.length)) { $("#wzm").textContent = T("Дайте хотя бы один источник: сайт, приложение в сторе, пару абзацев о себе или фото"); return; }
+    if (f.ios || f.android) f.action = f.action === "book" && !WZ.s.src.settings ? "app" : f.action;
+    const chk = {website: f.website, ios: f.ios, android: f.android, instagram: f.instagram};
+    if (/tiktok\.com/i.test(f.facebook)) chk.tiktok = f.facebook; else chk.facebook = f.facebook;
+    const btn = e.target.querySelector("button.btn");
+    busy(btn, async () => {
+      try { await api("/api/cabinet/site/check", chk); WZ.step = 2; wzStep2(el, d); }
+      catch (x) { $("#wzm").textContent = T(x.message); }
+    });
+  };
+}
+
+function wzStep2(el, d) {
+  const f = WZ.form, s = WZ.s, published = !!s.landing_url;
+  el.innerHTML = `<section class="panel wz">
+    <div><h2>${esc(T("Настройки сайта"))}</h2><p class="lead small">${esc(T("Всё можно поменять и после создания."))}</p></div>
+    ${wzSteps(2)}
+    <form id="wz2" class="form wz-form">
+      <div class="field"><span>${esc(T("Главная кнопка на сайте"))}</span><div class="wz-seg" id="wzact">${WZ_ACTIONS.map(([k, n]) => `<button type="button" data-v="${k}" class="${f.action === k ? "on" : ""}">${esc(T(n))}</button>`).join("")}</div></div>
+      <label class="field" id="wzbuy" ${f.action === "buy" ? "" : "hidden"}><span>${esc(T("Ссылка на ваш интернет-магазин"))}</span><input class="inp" name="buy_url" value="${esc(f.buy_url)}" placeholder="https://…"></label>
+      <div class="field"><span>${esc(T("Языки"))}</span><div class="wz-seg"><b class="on">✓ English</b><b class="on">✓ Ελληνικά</b><b class="on">✓ Русский</b></div>
+        <small>${esc(T("Английский – основной, переводы делаем сами, вы проверите в черновике."))}</small></div>
+      <div class="field"><span>${esc(T("Стиль"))}</span><div class="wz-styles" id="wzsty">${WZ_STYLES.map(([k, n, bg]) => `<button type="button" data-v="${k}" class="${f.style === k ? "on" : ""}"><i style="background:${bg}"></i><span>${esc(T(n))}</span></button>`).join("")}</div>
+        <small>${esc(T("«Как логотип» – цвета возьмём из вашего логотипа."))}</small></div>
+      <label class="field"><span>${esc(T("Адрес сайта"))}</span><div class="wz-sub" id="wzsubbox"><input name="subdomain" id="wzsub" value="${esc(f.subdomain)}" autocomplete="off" autocapitalize="none" spellcheck="false" ${published ? "readonly" : ""}><span>.${esc(s.domain)}</span></div>
+        <small id="wzsubm">${esc(T(published ? "Адрес опубликованного сайта меняет команда – напишите в поддержку." : "Латиница, цифры и дефис – предложили по названию, можно поменять."))}</small></label>
+      <p class="msg" id="wzm"></p>
+      <div class="wz-bar"><button type="button" class="btn ghost" id="wzback">← ${esc(T("Назад"))}</button><button class="btn" id="wzgo">✨ ${esc(T("Создать сайт"))}</button></div></form></section>`;
+  $("#wzact").onclick = e => { const x = e.target.closest("[data-v]"); if (!x) return; f.action = x.dataset.v; $$("#wzact button").forEach(y => y.classList.toggle("on", y === x)); $("#wzbuy").hidden = f.action !== "buy"; };
+  $("#wzsty").onclick = e => { const x = e.target.closest("[data-v]"); if (!x) return; f.style = x.dataset.v; $$("#wzsty button").forEach(y => y.classList.toggle("on", y === x)); };
+  let tm = 0;
+  const check = async () => {
+    const v = $("#wzsub").value.trim().toLowerCase(); f.subdomain = v;
+    const r = await api("/api/cabinet/site/subdomain?name=" + encodeURIComponent(v)).catch(() => ({ok: false}));
+    $("#wzsubbox").className = "wz-sub " + (r.ok ? "ok" : "bad");
+    $("#wzsubm").className = r.ok ? "ok-t" : "bad-t";
+    $("#wzsubm").textContent = r.ok ? T("✓ Свободен") : T(r.error || "Проверьте адрес");
+  };
+  if (!published) { $("#wzsub").oninput = () => { clearTimeout(tm); tm = setTimeout(check, 350); }; check(); }
+  $("#wzback").onclick = () => { f.buy_url = $("#wz2").buy_url.value; WZ.step = 1; wzStep1(el, d); };
+  $("#wz2").onsubmit = async e => {
+    e.preventDefault(); f.buy_url = e.target.buy_url.value;
+    const body = {website: f.website, ios: f.ios, android: f.android, instagram: f.instagram, about: f.about, action: f.action, style: f.style, subdomain: f.subdomain, buy_url: f.buy_url};
+    if (/tiktok\.com/i.test(f.facebook)) body.tiktok = f.facebook; else body.facebook = f.facebook;
+    await busy($("#wzgo"), async () => {
+      try { await api("/api/cabinet/site/generate", body); WZ.step = 1; wzProgress(el, d); }
+      catch (x) { $("#wzm").textContent = T(x.message); }
+    });
+  };
+}
+
+async function wzProgress(el, d) {
+  clearTimeout(WZ.timer);
+  if (!el.isConnected) return;
+  const s = await api("/api/cabinet/site").catch(() => null);
+  if (!s || !el.isConnected) return;
+  const j = s.job || {detail: {}}, det = j.detail || {}, stages = det.stages || Object.keys(WZ_STAGES).map(k => ({k, state: "wait", info: ""}));
+  if (s.state !== "generating" && j.status === "done") { toast(T("Сайт создан – посмотрите черновик")); return cabSite(el, d); }
+  const failed = j.status === "failed";
+  el.innerHTML = `<section class="panel wz">
+    <div><h2>${esc(T(failed ? "Не получилось создать сайт" : "Создаём ваш сайт…"))}</h2>
+      <p class="lead small">${esc(T(failed ? j.error || "Попробуйте ещё раз" : "Обычно 1–3 минуты. Можно закрыть вкладку – пришлём письмо, когда будет готово."))}</p></div>
+    ${wzSteps(3)}
+    <div class="wz-prog"><div class="wz-bar-p"><i style="width:${det.percent || 2}%"></i></div><b>${det.percent || 0}%</b></div>
+    <div class="wz-stages">${stages.map((x, i) => `<div class="wz-st ${x.state}"><span class="wz-dot">${x.state === "done" ? "✓" : x.state === "fail" ? "!" : x.state === "run" ? "" : i + 1}</span>
+      <span>${esc(T(WZ_STAGES[x.k] || x.k))}</span>${x.info ? `<small>${esc(x.info)}</small>` : ""}</div>`).join("")}</div>
+    ${failed ? `<div class="wz-bar"><span class="muted small">${esc(T("Эта попытка не списана из лимита."))}</span><button type="button" class="btn" id="wzagain">${esc(T("Попробовать ещё раз"))}</button></div>`
+      : `<p class="note small">💡 ${esc(T("Пока ждёте: на сайте будут кнопки звонка, маршрута и записи, а клиенты смогут поставить его на экран телефона как приложение – без App Store."))}</p>`}</section>`;
+  if (failed) { $("#wzagain").onclick = () => { WZ.step = 2; cabWizard(el, d, s); }; return; }
+  WZ.timer = setTimeout(() => wzProgress(el, d), 2000);
+}
+
+// плашка над редактором: на проверке / нужно поправить / что проверить глазами; «Пересоздать»
+function siteBanner(s) {
+  const left = s.limit.max - s.limit.used;
+  const chk = s.check && s.check.length ? `<details class="wz-check"${s.state === "review" ? " open" : ""}><summary>${esc(T("Что проверить глазами"))} (${s.check.length})</summary><ul>${s.check.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : "";
+  const regen = `<button type="button" class="btn ghost sm" id="wzregen" ${left > 0 ? "" : "disabled"}>↻ ${esc(T("Пересоздать"))} <span class="muted">(${left} ${esc(T("из"))} ${s.limit.max})</span></button>`;
+  if (s.state === "review") return `<div class="wz-ban warn"><div><b>${esc(T("На проверке у команды"))}</b><p>${esc(T("Посмотрите черновик и поправьте что нужно. Обычно проверяем за день – пришлём письмо, когда сайт откроется для всех."))}</p></div>${regen}</div>${chk}`;
+  if (s.state === "rejected") return `<div class="wz-ban bad"><div><b>${esc(T("Команда просит поправить"))}</b><p>${esc(s.note)}</p></div><div class="row">${regen}<button type="button" class="btn sm" id="wzresub">${esc(T("Отправить на проверку"))}</button></div></div>${chk}`;
+  return s.state === "live" ? `<div class="wz-ban"><div class="muted small">${esc(T("Хотите собрать сайт заново из источников?"))}</div>${regen}</div>` : "";
 }

@@ -37,6 +37,7 @@ window.EN = {
 "файлов: {n}": "files: {n}",
 "Что проверить глазами": "What to double-check",
 "Причина:": "Reason:",
+"Откуда собран:": "Built from:",
 "Открыть черновик": "Open draft",
 "Одобрить и опубликовать": "Approve and publish",
 "Отклонить с этой причиной": "Reject with this reason",

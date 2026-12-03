@@ -415,7 +415,7 @@ async function admSites(el) {
   el.innerHTML = rulesHtml + (d.items.length ? `<div class="list">${d.items.map(x => `<div class="item site-rev" data-id="${x.id}"><div style="min-width:0">
       <b>${esc(x.name)}</b> <span class="pill ${SITE_ST[x.state][0]}">${esc(T(SITE_ST[x.state][1]))}</span>
       <p class="muted small">${x.subdomain ? esc(x.subdomain + ".selecta.my") : ""}${x.updated ? " · " + esc(fmtDate(x.updated)) : ""}${x.tokens ? " · " + esc(T("токенов: {n}", {n: x.tokens.toLocaleString(LANG)})) : ""}</p>
-      ${src(x.src).length ? `<p class="small">${src(x.src).map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(" · ")}${x.src.files && x.src.files.length ? " · " + esc(T("файлов: {n}", {n: x.src.files.length})) : ""}</p>` : ""}
+      ${src(x.src).length ? `<p class="small"><span class="muted">${esc(T("Откуда собран:"))}</span> ${src(x.src).map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(" · ")}${x.src.files && x.src.files.length ? " · " + esc(T("файлов: {n}", {n: x.src.files.length})) : ""}</p>` : ""}
       ${x.src.about ? `<p class="small muted" style="white-space:pre-line">${esc(x.src.about.slice(0, 400))}</p>` : ""}
       ${x.check.length ? `<details class="small"><summary>${esc(T("Что проверить глазами"))} (${x.check.length})</summary><ul>${x.check.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : ""}
       ${x.state === "rejected" && x.note ? `<p class="small"><b>${esc(T("Причина:"))}</b> ${esc(x.note)}</p>` : ""}

@@ -1109,5 +1109,6 @@ window.EN = {
 "Тестовые акции удалены командой: {n}": "Test offers removed by command: {n}",
 "Тестовые акции заведены командой: {n}": "Test offers added by command: {n}",
 "Блоки партнёров на лендингах: {v}": "Partner blocks on landing pages: {v}",
-"{b}: значки сайта пересобраны командой": "{b}: site icons rebuilt by command"
+"{b}: значки сайта пересобраны командой": "{b}: site icons rebuilt by command",
+"{b}: демо-бизнес заведён командой, сайт в очереди": "{b}: demo business added by the team, site queued"
 };

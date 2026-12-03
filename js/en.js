@@ -1,5 +1,13 @@
 /* Английский словарь Песочницы: ключ – русский текст из кода. Проверка полноты: tools/i18n.py */
 window.EN = {
+"Вход по коду из письма": "Sign-in code by email",
+"Для владельцев бизнесов": "For business owners",
+"Для суперадминов": "For super admins",
+"Включено – после пароля на почту приходит код. Выключено – вход только по почте и паролю: удобно, если даёте общий доступ, но защита слабее.": "On – after the password a code is sent by email. Off – sign-in with email and password only: handy for shared access, but less secure.",
+"Вход по коду для бизнесов включён": "Sign-in code for businesses turned on",
+"Вход по коду для бизнесов выключен": "Sign-in code for businesses turned off",
+"Вход по коду для суперадминов включён": "Sign-in code for super admins turned on",
+"Вход по коду для суперадминов выключен": "Sign-in code for super admins turned off",
 "(необязательно)": "(optional)",
 "PNG, JPG или WebP до 2 МБ, лучше квадрат": "PNG, JPG or WebP up to 2 MB, square works best",
 "{a} из 5": "{a} out of 5",

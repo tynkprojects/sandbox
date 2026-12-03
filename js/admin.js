@@ -205,11 +205,16 @@ async function admSettings(el) {
     <label class="field"><span>${esc(T("Условия приглашений – по-русски"))}</span><textarea class="ta" name="ref_text" maxlength="1000">${esc(s.ref_text)}</textarea></label>
     <label class="field"><span>${esc(T("Условия приглашений – по-английски"))}</span><textarea class="ta" name="ref_text_en" maxlength="1000">${esc(s.ref_text_en)}</textarea>
       <small>${esc(T("Этот текст участники видят во вкладке «Приглашения» на своём языке. Пишите только то, что действительно выполните."))}</small></label>
+    <div class="field"><span>${esc(T("Вход по коду из письма"))}</span><div class="row">
+      <label class="ck"><input type="checkbox" name="login_code_business" ${s.login_code_business ? "checked" : ""}> <span>${esc(T("Для владельцев бизнесов"))}</span></label>
+      <label class="ck"><input type="checkbox" name="login_code_owner" ${s.login_code_owner ? "checked" : ""}> <span>${esc(T("Для суперадминов"))}</span></label></div>
+      <small>${esc(T("Включено – после пароля на почту приходит код. Выключено – вход только по почте и паролю: удобно, если даёте общий доступ, но защита слабее."))}</small></div>
     <p class="msg" id="sm"></p><div class="row"><button class="btn">${esc(T("Сохранить"))}</button></div></form>`;
   $("#sf").onsubmit = async e => {
     e.preventDefault();
     const f = new FormData(e.target);
-    try { await put("/api/admin/settings", {notify_emails: f.get("notify_emails"), ref_text: f.get("ref_text"), ref_text_en: f.get("ref_text_en")}); say($("#sm"), T("Сохранено"), true); }
+    try { await put("/api/admin/settings", {notify_emails: f.get("notify_emails"), ref_text: f.get("ref_text"), ref_text_en: f.get("ref_text_en"),
+      login_code_business: f.get("login_code_business") === "on", login_code_owner: f.get("login_code_owner") === "on"}); say($("#sm"), T("Сохранено"), true); }
     catch (x) { say($("#sm"), x.message); }
   };
 }

@@ -202,7 +202,7 @@ const LFLAG = {
 function drawLangPick(box, cur, onPick) {
   if (!box) return;
   box.classList.add("lpick");
-  box.innerHTML = `<button type="button" class="lpick-cur" aria-haspopup="listbox" aria-expanded="false" title="${esc(T("Язык"))}">${LFLAG[cur]}<span>${cur.toUpperCase()}</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  box.innerHTML = `<button type="button" class="lpick-cur" aria-haspopup="listbox" aria-expanded="false" title="${esc(T("Язык"))}">${LFLAG[cur]}<span>${cur.toUpperCase()}</span>${ic("chevron-down", "chev")}</button>
     <div class="lpick-menu" role="listbox" hidden>${LANGS.map(([k, n]) => `<button type="button" role="option" data-pick="${k}" aria-selected="${k === cur}" class="${k === cur ? "on" : ""}">${LFLAG[k]}<span>${n}</span></button>`).join("")}</div>`;
   const m = $(".lpick-menu", box);
   $(".lpick-cur", box).onclick = e => { e.stopPropagation(); const open = m.hidden; $$(".lpick-menu").forEach(x => { x.hidden = true; }); m.hidden = !open; };
@@ -288,7 +288,7 @@ function drawMe() {
   if (!me) { box.innerHTML = `<a class="btn sm" href="#/login">${esc(T("Войти"))}</a>`; return; }
   // на телефоне подпись прячется – остаётся квадратная иконка (шапка в одну строку)
   const [href, label] = me.role === "owner" ? ["#/admin", T("Админка")] : me.role === "customer" ? ["#/me", T("Мой профиль")] : ["#/cabinet", T("Мой кабинет")];
-  box.innerHTML = `<a class="btn sm me-btn" href="${href}" title="${esc(label)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="me-lbl">${esc(label)}</span></a>`;
+  box.innerHTML = `<a class="btn sm me-btn" href="${href}" title="${esc(label)}" aria-label="${esc(label)}">${ic("circle-user")}<span class="me-lbl">${esc(label)}</span></a>`;
   // под каким аккаунтом вы сейчас: буква и почта, по нажатию – меню (почта, роль, аккаунт, выйти)
   $("#logout-btn").hidden = true;
   const role = {owner: "Суперадмин", business: "Владелец бизнеса", customer: "Покупатель"}[me.role] || "";
@@ -336,7 +336,7 @@ function supportModal(prefill) {
 /* навигация – одна на всю платформу: «← Назад» над страницей (на предыдущую страницу сайта, иначе – на fallback)
    и «×» в углу формы или окна (выйти из сценария на fallback, по умолчанию – в каталог) */
 const backBar = (fallback = "#/") => `<div class="backbar"><button type="button" class="back" data-back="${esc(fallback)}"><span aria-hidden="true">←</span> ${esc(T("Назад"))}</button></div>`;
-const closeX = (fallback = "#/") => `<button type="button" class="x-close" data-close="${esc(fallback)}" aria-label="${esc(T("Закрыть"))}" title="${esc(T("Закрыть"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
+const closeX = (fallback = "#/") => `<button type="button" class="x-close" data-close="${esc(fallback)}" aria-label="${esc(T("Закрыть"))}" title="${esc(T("Закрыть"))}">${ic("x")}</button>`;
 const NAV = {steps: 0, skip: false};
 function goBack(fallback) { if (NAV.steps > 0) { NAV.steps -= 2; history.back(); } else go(fallback || "#/"); }
 document.addEventListener("click", e => {
@@ -350,6 +350,8 @@ function tabs(base, list, cur) {
   return `<nav class="tabs">${list.map(([k, n, badge, total]) => `<a href="#/${base}/${k}" class="${k === cur ? "on" : ""}">${esc(n)}${badge ? `<span class="n">${badge}</span>` : total != null ? `<span class="n total">${total}</span>` : ""}</a>`).join("")}</nav>`;
 }
 
+// значки в разметке страницы (<i data-ic="имя">) – из общего набора Lucide (js/icons.js, Николай, 03.12)
+document.querySelectorAll("[data-ic]").forEach(el => { el.outerHTML = ic(el.dataset.ic); });
 /* приложение на экране «Домой»: нет адресной строки – своя кнопка «Обновить» и проверка новой версии при возвращении */
 const IS_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const MY_VER = (document.querySelector('script[src*="core.js"]')?.src.match(/v=(\d+)/) || [])[1];

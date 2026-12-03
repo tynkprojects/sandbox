@@ -26,14 +26,12 @@ ROUTES.cabinet = async (view, [tab], asId) => {
     : !b.short ? `<p class="note">${esc(T("Добро пожаловать! Заполните карточку – она появится в каталоге, как только вы напишете «Коротко – чем вы полезны». Потом добавьте акции во вкладке «Акции»."))}</p>` : "";
   const plan = S.meta.plans.find(p => p.key === b.plan);
   // меню кабинета: главное – сайт, заявки, акции, статистика, отзывы; ниже – настройки, команда, тариф
-  const I = {site: "M3 5h18v12H3zM8 21h8M12 17v4", bookings: "M4 4h16v16H4zM4 9h16M9 4v5", offers: "M3 12l9-9h9v9l-9 9zM16 8h.01", stats: "M4 20V10M10 20V4M16 20v-7M22 20H2",
-    reviews: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z", card: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z",
-    team: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", billing: "M2 6h20v12H2zM2 10h20",
-    invite: "M4 12v8h16v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z", account: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"};
+  const I = {site: "monitor", bookings: "calendar-check", offers: "tag", stats: "chart-column", reviews: "star", card: "settings", team: "users",
+    billing: "credit-card", invite: "gift", account: "circle-user"};  // значки Lucide (js/icons.js)
   const items = b.suspended && !asId ? [["billing", "Тариф и оплата"]]
     : [["site", "Мой сайт"], ["bookings", "Заявки", fresh], ["offers", "Акции и скидки"], ["stats", "Статистика"], ["reviews", "Отзывы"], "-",
        ["card", b.landing_url ? "Контакты и карточка" : "Карточка"], ["team", "Команда"], ["billing", "Тариф и оплата"], ["invite", "Приглашения", 0, !b.ref_link], ...(asId ? [] : [["account", "Аккаунт"]])];
-  const nav = items.map(it => it === "-" ? `<span class="cn-sep"></span>` : `<a href="#/${base}/${it[0]}" class="${it[0] === tab ? "on" : ""}${it[3] ? " locked" : ""}"${it[3] ? ` title="${esc(T("Появятся после публикации сайта"))}"` : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[it[0]]}"/></svg><span>${esc(T(it[1]))}</span>${it[3] ? `<i class="lock" aria-hidden="true">🔒</i>` : ""}${it[2] ? `<i class="n">${it[2]}</i>` : ""}</a>`).join("");
+  const nav = items.map(it => it === "-" ? `<span class="cn-sep"></span>` : `<a href="#/${base}/${it[0]}" class="${it[0] === tab ? "on" : ""}${it[3] ? " locked" : ""}"${it[3] ? ` title="${esc(T("Появятся после публикации сайта"))}"` : ""}>${ic(I[it[0]])}<span>${esc(T(it[1]))}</span>${it[3] ? `<i class="lock" aria-hidden="true">🔒</i>` : ""}${it[2] ? `<i class="n">${it[2]}</i>` : ""}</a>`).join("");
   const site = b.landing_url ? b.landing_url.replace("https://", "") : "";
   view.innerHTML = `${backBar(asId ? "#/admin/businesses" : "#/")}${asId ? `<p class="note manage-note">${esc(T("Вы в кабинете «{b}» как команда Песочницы. Все изменения запишутся в его историю от вашего имени.", {b: b.name}))}
       <a href="#/admin/businesses">${esc(T("← В Админку"))}</a></p>` : ""}
@@ -102,7 +100,7 @@ function cabCard(el, d) {
     <input class="inp" data-k="city" value="${esc(p.city)}" maxlength="60" placeholder="${esc(T("Город"))}" aria-label="${esc(T("Город"))}">
     <input class="inp" data-k="address" value="${esc(p.address)}" maxlength="160" placeholder="${esc(T("Адрес (необязательно)"))}" aria-label="${esc(T("Адрес"))}">
     <input class="inp" data-k="map_url" type="url" value="${esc(p.map_url)}" placeholder="${esc(T("Ссылка на Google Maps (необязательно)"))}" aria-label="${esc(T("Ссылка на Google Maps"))}">
-    <button type="button" class="x-del" aria-label="${esc(T("Убрать адрес"))}" title="${esc(T("Убрать адрес"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`;
+    <button type="button" class="x-del" aria-label="${esc(T("Убрать адрес"))}" title="${esc(T("Убрать адрес"))}">${ic("x")}</button></div>`;
   $("#locs").innerHTML = (b.locations.length ? b.locations : [{}]).map(locRow).join("");
   $("#addloc").onclick = () => {
     const last = $$("#locs .loc").pop();
@@ -153,7 +151,7 @@ function cabCard(el, d) {
 function offerForm(o = {}) {
   // под каждым полем – где и как оно видно на карточке акции (см. предпросмотр справа)
   const hint = t => `<small>${esc(T(t))}</small>`;
-  return `<form class="form panel" data-id="${o.id || ""}"><button type="button" class="x-close" data-cancel aria-label="${esc(T("Закрыть"))}" title="${esc(T("Закрыть"))}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  return `<form class="form panel" data-id="${o.id || ""}"><button type="button" class="x-close" data-cancel aria-label="${esc(T("Закрыть"))}" title="${esc(T("Закрыть"))}">${ic("x")}</button>
     <h3>${esc(T(o.id ? "Изменить акцию" : "Новая акция"))}</h3>
     <div class="field"><span>${esc(T("Готовая картинка"))} <small>${esc(T("(необязательно)"))}</small></span>
       <div class="row img-pick"><span class="img-thumb" id="ofimg">${o.image ? `<img src="${esc(fileUrl(o.image))}" alt="">` : ""}</span>

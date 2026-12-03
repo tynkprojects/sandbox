@@ -1,5 +1,14 @@
 /* Английский словарь Песочницы: ключ – русский текст из кода. Проверка полноты: tools/i18n.py */
 window.EN = {
+"Правила генератора": "Generator rules",
+"включено: {n}": "on: {n}",
+"Уроки из проверок: включённые правила получает каждая следующая генерация. Пишите коротко и конкретно, лучше по-английски.": "Lessons from reviews: every next generation receives the rules that are on. Keep them short and specific, preferably in English.",
+"Новое правило, например: Never use a store screenshot as the hero": "New rule, e.g.: Never use a store screenshot as the hero",
+"Сделать правилом для всех следующих сайтов": "Make it a rule for all future sites",
+"Правило добавлено": "Rule added",
+"Правило – хотя бы одна понятная фраза": "A rule needs at least one clear sentence",
+"Включённых правил уже 60 – отключите устаревшие": "60 rules are already on – turn off outdated ones",
+"Правило генератора добавлено": "Generator rule added",
 "Черновик – откроется для всех после проверки командой": "Draft – opens to everyone after our team's review",
 "Сайт: проверьте ссылку": "Website: check the link",
 "Сайт: не открывается – проверьте ссылку": "Website: doesn't open – check the link",

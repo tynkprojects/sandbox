@@ -403,10 +403,16 @@ const STAT_KINDS_ADMIN = [["call", "Позвонить"], ["site", "Сайт"], 
 /* сайты из мастера «Мой сайт»: проверка командой перед первой публикацией (бета) */
 const SITE_ST = {review: ["warn", "На проверке"], generating: ["", "Создаётся"], rejected: ["bad", "Отклонён"], live: ["ok", "Опубликован"], "": ["", "Нет сайта"]};
 async function admSites(el) {
-  const d = await api("/api/admin/sites");
+  const [d, rl] = await Promise.all([api("/api/admin/sites"), api("/api/admin/site-rules")]);
+  const rulesHtml = `<details class="panel site-rules" ${rl.items.length ? "" : "open"}><summary><b>${esc(T("Правила генератора"))}</b> <span class="muted small">· ${esc(T("включено: {n}", {n: rl.items.filter(r => r.active).length}))}</span></summary>
+    <p class="muted small">${esc(T("Уроки из проверок: включённые правила получает каждая следующая генерация. Пишите коротко и конкретно, лучше по-английски."))}</p>
+    <div class="list">${rl.items.map(r => `<label class="item rule-row"><input type="checkbox" data-rule="${r.id}" ${r.active ? "checked" : ""}><span><span${r.active ? "" : ' class="muted"'}>${esc(r.text)}</span>
+      <span class="muted small">${esc(fmtDate(r.created))}${r.business ? " · " + esc(r.business) : ""}</span></span></label>`).join("")}</div>
+    <form class="row" id="ruleadd" style="margin-top:8px"><input class="inp" name="text" maxlength="500" placeholder="${esc(T("Новое правило, например: Never use a store screenshot as the hero"))}" style="flex:1;min-width:0">
+      <button class="btn sm">${esc(T("Добавить"))}</button></form></details>`;
   const src = s => [s.website && ["Сайт", s.website], s.ios && ["App Store", s.ios], s.android && ["Google Play", s.android], s.instagram && ["Instagram", s.instagram],
     s.facebook && ["Facebook", s.facebook], s.tiktok && ["TikTok", s.tiktok]].filter(Boolean);
-  el.innerHTML = d.items.length ? `<div class="list">${d.items.map(x => `<div class="item site-rev" data-id="${x.id}"><div style="min-width:0">
+  el.innerHTML = rulesHtml + (d.items.length ? `<div class="list">${d.items.map(x => `<div class="item site-rev" data-id="${x.id}"><div style="min-width:0">
       <b>${esc(x.name)}</b> <span class="pill ${SITE_ST[x.state][0]}">${esc(T(SITE_ST[x.state][1]))}</span>
       <p class="muted small">${x.subdomain ? esc(x.subdomain + ".selecta.my") : ""}${x.updated ? " · " + esc(fmtDate(x.updated)) : ""}${x.tokens ? " · " + esc(T("токенов: {n}", {n: x.tokens.toLocaleString(LANG)})) : ""}</p>
       ${src(x.src).length ? `<p class="small">${src(x.src).map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(" · ")}${x.src.files && x.src.files.length ? " · " + esc(T("файлов: {n}", {n: x.src.files.length})) : ""}</p>` : ""}
@@ -416,8 +422,9 @@ async function admSites(el) {
       ${x.state === "review" ? `<div class="row" style="margin-top:8px">${x.preview ? `<a class="btn ghost sm" href="${esc(x.preview)}" target="_blank" rel="noopener">${esc(T("Открыть черновик"))} ↗</a>` : ""}
         <button class="btn sm" data-ok>${esc(T("Одобрить и опубликовать"))}</button><button class="btn danger sm" data-no>${esc(T("Отклонить"))}</button></div>
         <form class="rej" hidden><textarea class="ta" name="note" maxlength="800" placeholder="${esc(T("Что поправить – это увидит владелец"))}"></textarea>
+          <label class="ck small"><input type="checkbox" name="rule"> <span>${esc(T("Сделать правилом для всех следующих сайтов"))}</span></label>
           <div class="row"><button class="btn danger sm">${esc(T("Отклонить с этой причиной"))}</button></div></form>` : x.url ? `<a class="btn ghost sm" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(T("Открыть сайт"))} ↗</a>` : ""}
-    </div></div>`).join("")}</div>` : `<div class="empty"><h3>${esc(T("Пока нет сайтов из мастера"))}</h3><p>${esc(T("Когда бизнес создаст сайт во вкладке «Мой сайт», он появится здесь на проверку."))}</p></div>`;
+    </div></div>`).join("")}</div>` : `<div class="empty"><h3>${esc(T("Пока нет сайтов из мастера"))}</h3><p>${esc(T("Когда бизнес создаст сайт во вкладке «Мой сайт», он появится здесь на проверку."))}</p></div>`);
   el.onclick = async e => {
     const it = e.target.closest(".site-rev"); if (!it) return;
     if (e.target.closest("[data-ok]")) {
@@ -427,7 +434,13 @@ async function admSites(el) {
     if (e.target.closest("[data-no]")) { const f = $(".rej", it); f.hidden = !f.hidden; if (!f.hidden) f.note.focus(); }
   };
   el.onsubmit = async e => {
-    e.preventDefault(); const it = e.target.closest(".site-rev");
-    try { await api(`/api/admin/sites/${it.dataset.id}/reject`, {note: e.target.note.value}); toast(T("Отклонено – владелец получил письмо")); admSites(el); } catch (x) { toast(T(x.message)); }
+    e.preventDefault();
+    if (e.target.id === "ruleadd") {
+      try { await api("/api/admin/site-rules", {text: e.target.text.value}); toast(T("Правило добавлено")); admSites(el); } catch (x) { toast(T(x.message)); }
+      return;
+    }
+    const it = e.target.closest(".site-rev");
+    try { await api(`/api/admin/sites/${it.dataset.id}/reject`, {note: e.target.note.value, rule: e.target.rule.checked}); toast(T("Отклонено – владелец получил письмо")); admSites(el); } catch (x) { toast(T(x.message)); }
   };
+  el.onchange = async e => { const r = e.target.dataset.rule; if (!r) return; await put(`/api/admin/site-rules/${r}`, {active: e.target.checked}); admSites(el); };
 }

@@ -419,7 +419,7 @@ async function admSites(el) {
       ${x.src.about ? `<p class="small muted" style="white-space:pre-line">${esc(x.src.about.slice(0, 400))}</p>` : ""}
       ${x.check.length ? `<details class="small"><summary>${esc(T("Что проверить глазами"))} (${x.check.length})</summary><ul>${x.check.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : ""}
       ${x.state === "rejected" && x.note ? `<p class="small"><b>${esc(T("Причина:"))}</b> ${esc(x.note)}</p>` : ""}
-      ${x.state === "review" ? `<div class="row" style="margin-top:8px">${x.preview ? `<a class="btn ghost sm" href="${esc(x.preview)}" target="_blank" rel="noopener">${esc(T("Открыть черновик"))} ↗</a>` : ""}
+      ${x.state === "review" ? `<div class="row" style="margin-top:8px">${x.preview ? `<a class="btn sand sm" href="${esc(x.preview)}" target="_blank" rel="noopener">${esc(T("Открыть черновик"))} ↗</a>` : ""}
         <button class="btn sm" data-ok>${esc(T("Одобрить и опубликовать"))}</button><button class="btn danger sm" data-no>${esc(T("Отклонить"))}</button></div>
         <form class="rej" hidden><textarea class="ta" name="note" maxlength="800" placeholder="${esc(T("Что поправить – это увидит владелец"))}"></textarea>
           <label class="ck small"><input type="checkbox" name="rule"> <span>${esc(T("Сделать правилом для всех следующих сайтов"))}</span></label>

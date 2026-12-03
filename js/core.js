@@ -353,6 +353,12 @@ function tabs(base, list, cur) {
 /* приложение на экране «Домой»: нет адресной строки – своя кнопка «Обновить» и проверка новой версии при возвращении */
 const IS_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const MY_VER = (document.querySelector('script[src*="core.js"]')?.src.match(/v=(\d+)/) || [])[1];
+// сайты бизнесов (*.selecta.my) из приложения открываются в окне браузера внутри приложения – помечаем ?inapp=1,
+// чтобы сайт предложил «Открыть в Safari/Chrome» или «Скопировать ссылку» (Николай, 03.12)
+if (IS_APP) document.addEventListener("click", e => {
+  const a = e.target.closest("a[href]"); if (!a) return;
+  try { const u = new URL(a.href); if (/(^|\.)selecta\.my$/.test(u.hostname) && !u.searchParams.has("inapp")) { u.searchParams.set("inapp", "1"); a.href = u.toString(); } } catch { /* не адрес */ }
+}, true);
 async function hardReload() {
   try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await r.update(); } catch { /* без сервис-воркера */ }
   location.reload();

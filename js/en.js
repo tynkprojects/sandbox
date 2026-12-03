@@ -418,6 +418,7 @@ window.EN = {
 "Разблокировать": "Unblock",
 "Развлечения": "Entertainment",
 "Разместить бизнес": "List your business",
+"Управление бизнесами": "Manage businesses",
 "Разместить свой бизнес": "List your business",
 "Разовая ссылка на 3 дня – отправьте её владельцу бизнеса. Старый пароль перестанет работать, когда он задаст новый.": "One-time link valid for 3 days – send it to the business owner. The old password stops working once they set a new one.",
 "Регистрация: {b}": "Signed up: {b}",

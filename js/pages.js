@@ -31,7 +31,7 @@ const catChips = () => `<div class="chips" id="cats">${["", ...S.meta.categories
 ROUTES.catalog = async view => {
   view.innerHTML = `<section class="hero"><div><h1>${esc(T("Предложения от владельцев приложений"))}</h1>
       <p class="lead">${esc(T("Бизнесы сообщества Tynk: акции, запись онлайн и связь напрямую – без посредников."))}</p></div>
-      <a class="btn sand" href="#/join">${esc(T("Разместить свой бизнес"))}</a></section>
+      ${S.meta.me && S.meta.me.role === "owner" ? `<a class="btn sand" href="#/admin/businesses">${esc(T("Управление бизнесами"))}</a>` : `<a class="btn sand" href="#/join">${esc(T("Разместить свой бизнес"))}</a>`}</section>
     <div class="filters"><input class="inp" id="q" type="search" placeholder="${esc(T("Поиск: название, услуга, город"))}" value="${esc(CAT.q)}" aria-label="${esc(T("Поиск"))}">
       <select class="sel" id="country" aria-label="${esc(T("Страна"))}"></select>
       <select class="sel" id="city" aria-label="${esc(T("Город"))}" hidden></select></div>

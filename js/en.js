@@ -1108,5 +1108,6 @@ window.EN = {
 "Пришли": "Came",
 "Тестовые акции удалены командой: {n}": "Test offers removed by command: {n}",
 "Тестовые акции заведены командой: {n}": "Test offers added by command: {n}",
-"Блоки партнёров на лендингах: {v}": "Partner blocks on landing pages: {v}"
+"Блоки партнёров на лендингах: {v}": "Partner blocks on landing pages: {v}",
+"{b}: значки сайта пересобраны командой": "{b}: site icons rebuilt by command"
 };

@@ -7,13 +7,13 @@ ROUTES.admin = async (view, [tab, sub, sub2]) => {
   const me = S.meta.me;
   if (!me) return go("#/login", true);
   if (me.role !== "owner") return go("#/cabinet", true);
-  tab = tab || "overview";
+  tab = tab || "businesses";  // 04.12, Николай: Админка открывается на «Бизнесах», вкладка – крайняя слева
   if (tab === "applications" && sub) return admFounder(view, sub);
   if (tab === "businesses" && sub && sub2 === "history") return admHistory(view, sub);  // архив событий бизнеса – отдельной страницей  // карточка заявки / новый фаундер – отдельной страницей
   const ov = await api("/api/admin/overview");
   view.innerHTML = `${backBar()}<section class="hero"><div><h1>${esc(T("Админка Песочницы"))}</h1><p class="lead">${esc(T("Все участники, акции и обращения"))} · ${esc(me.email)}</p></div>
       <button class="btn ghost sm" id="out">${esc(T("Выйти"))}</button></section>
-    ${tabs("admin", [["overview", T("Обзор")], ["applications", T("Запросы"), ov.applications_new, ov.counts.applications], ["businesses", T("Бизнесы"), ov.businesses.pending, ov.counts.businesses], ["sites", T("Сайты"), ov.sites_review, ov.counts.sites],
+    ${tabs("admin", [["businesses", T("Бизнесы"), ov.businesses.pending, ov.counts.businesses], ["overview", T("Обзор")], ["applications", T("Запросы"), ov.applications_new, ov.counts.applications], ["sites", T("Сайты"), ov.sites_review, ov.counts.sites],
       ["offers", T("Акции"), 0, ov.counts.offers], ["bookings", T("Записи"), 0, ov.counts.bookings], ["reviews", T("Отзывы"), 0, ov.counts.reviews],
       ["referrals", T("Приглашения"), 0, ov.counts.referrals], ["support", T("Обращения"), ov.support_open, ov.counts.support], ["plans", T("Тарифы"), 0, S.meta.plans.length], ["stats", T("Аналитика")], ["settings", T("Настройки")]], tab)}
     <div id="tab"><div class="loading">${esc(T("Загружаем…"))}</div></div>`;
